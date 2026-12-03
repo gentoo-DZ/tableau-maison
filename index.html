@@ -75,6 +75,19 @@
   .appareil .on { color: #9fe0b5; } .appareil .off { color: #5d6f88; }
   .appareil .alerte { color: #0b1220; background: #ff8a7a; border-radius: 6px; padding: 0 0.6vw; font-weight: 500; }
   #maison .vide { font-size: 1.8vw; color: #5d6f88; }
+  .appareil.cliquable .nom:after { content: "  \203A  commander"; color: #e3b766; font-weight: 400; font-size: 1.6vw; }
+  #panneau { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; display: none; background: rgba(5,9,18,0.94); }
+  #panneau .boite { position: absolute; top: 8vh; left: 12vw; right: 12vw; background: #141d2e; border-radius: 18px; padding: 3vh 3vw; text-align: center; }
+  #panneau h3 { margin: 0 0 1vh 0; font-size: 3vw; font-weight: 500; }
+  #pn-etat { font-size: 2.2vw; color: #8fa3bf; min-height: 3vh; }
+  .pn-ligne { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; margin-top: 3vh; }
+  .pn-btn { display: inline-block; min-width: 9vw; padding: 2vh 2vw; margin: 0 1vw; border-radius: 14px; background: #22304a; color: #e8edf5; font-size: 2.6vw; }
+  .pn-btn.actif { background: #e3b766; color: #0b1220; font-weight: 500; }
+  .pn-btn.rond { min-width: 0; width: 9vw; font-size: 4vw; padding: 1vh 0; }
+  #pn-temp { font-size: 8vw; font-weight: 200; width: 22vw; }
+  #pn-msg { margin-top: 3vh; font-size: 2.1vw; min-height: 3vh; color: #e3b766; }
+  #pn-fermer { margin-top: 3vh; color: #8fa3bf; font-size: 2.2vw; }
+  @media (orientation: portrait) { #panneau .boite { left: 5vw; right: 5vw; } #panneau h3 { font-size: 4.5vw; } #pn-etat, #pn-msg, #pn-fermer { font-size: 3.2vw; } .pn-btn { font-size: 3.6vw; } #pn-temp { font-size: 12vw; } .pn-btn.rond { width: 14vw; font-size: 6vw; } .appareil.cliquable .nom:after { font-size: 2.4vw; } }
   #notes h2, #prieres h2 { margin: 0 0 1vh 0; font-size: 1.9vw; font-weight: 500; color: #8fa3bf; text-transform: uppercase; letter-spacing: 0.08em; }
   #notes ul { margin: 0; padding-left: 2.4vw; font-size: 2.4vw; line-height: 1.45; }
   #notes .vide { font-size: 1.9vw; color: #5d6f88; }
@@ -160,6 +173,17 @@
 </div>
 <div id="bandeau"><div class="ar" id="bandeau-ar"></div><div class="fr">Touchez pour arrêter l'adhan</div></div>
 <audio id="adhan" preload="none"></audio>
+<div id="panneau">
+  <div class="boite">
+    <h3 id="pn-titre">Climatiseur</h3>
+    <div id="pn-etat"></div>
+    <div class="pn-ligne"><span class="pn-btn" id="pn-power"></span></div>
+    <div class="pn-ligne"><span class="pn-btn rond" id="pn-moins">&minus;</span><span id="pn-temp">&ndash;</span><span class="pn-btn rond" id="pn-plus">+</span></div>
+    <div class="pn-ligne"><span class="pn-btn" data-mode="COOL">Froid</span><span class="pn-btn" data-mode="HEAT">Chaud</span><span class="pn-btn" data-mode="AUTO">Auto</span></div>
+    <div id="pn-msg"></div>
+    <div id="pn-fermer">Fermer</div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -611,6 +635,7 @@
       d.appendChild(s);
     }
     bloc.appendChild(n); bloc.appendChild(d); zone.appendChild(bloc);
+    return bloc;
   }
   function degre(v) { return (typeof v === "number" && isFinite(v)) ? Math.round(v) + "°" : "–"; }
   function messageMaison(txt) {
@@ -632,7 +657,11 @@
           m.push({ t: " · " + (MODES_CLIM[a.mode] ? MODES_CLIM[a.mode] + " " : "") + degre(a.tempCible) });
         } else { m.push({ t: "Arrêté", c: "off" }); }
         if (typeof a.tempPiece === "number") { m.push({ t: " · pièce " + degre(a.tempPiece) }); }
-        ligneAppareil(zone, "❄️ " + nom, m);
+        var blocClim = ligneAppareil(zone, "❄️ " + nom, m);
+        climActuelle = a;
+        blocClim.className = "appareil cliquable";
+        blocClim.addEventListener("click", ouvrirPanneau);
+        if (panneauOuvert) { majPanneau(); }
       } else if (a.type === "frigo") {
         var f = [];
         if (a.porteOuverte) { f.push({ t: "Porte ouverte !", c: "alerte" }); f.push({ t: " " }); }
@@ -657,6 +686,86 @@
     };
     try { xhr.send(); } catch (e) { messageMaison("Maison connectée indisponible pour le moment"); }
   }
+
+  /* ================= COMMANDE DU CLIMATISEUR =================
+     Le PIN est vérifié par le relais (côté serveur). Il est mémorisé sur cet iPad seulement. */
+  var climActuelle = null, panneauOuvert = false, envoiEnCours = false, tempVoulue = null, minuterieTemp = null;
+
+  function ouvrirPanneau() { if (!climActuelle) { return; } panneauOuvert = true; tempVoulue = null; texte("pn-msg", ""); majPanneau(); $("panneau").style.display = "block"; }
+  function fermerPanneau() { panneauOuvert = false; $("panneau").style.display = "none"; }
+
+  function majPanneau() {
+    var c = climActuelle; if (!c) { return; }
+    texte("pn-titre", "❄️ " + String(c.nom || "Climatiseur").substring(0, 30));
+    texte("pn-etat", (c.marche ? "En marche" : "Arrêté") + (typeof c.tempPiece === "number" ? " · pièce " + degre(c.tempPiece) : ""));
+    var p = $("pn-power"); p.textContent = c.marche ? "Éteindre" : "Allumer"; p.className = "pn-btn" + (c.marche ? "" : " actif");
+    var t = tempVoulue !== null ? tempVoulue : c.tempCible;
+    texte("pn-temp", typeof t === "number" ? Math.round(t) + "°" : "–");
+    var modes = $("panneau").querySelectorAll("[data-mode]");
+    for (var i = 0; i < modes.length; i++) { modes[i].className = "pn-btn" + (modes[i].getAttribute("data-mode") === c.mode ? " actif" : ""); }
+  }
+
+  function lirePin() {
+    var pin = lireStockage("tableau_pin");
+    if (pin && /^\d{6,12}$/.test(pin)) { return pin; }
+    pin = window.prompt("Code PIN de la maison (6 chiffres ou plus) :", "");
+    if (pin === null) { return null; }
+    pin = String(pin).replace(/\s+/g, "");
+    if (!/^\d{6,12}$/.test(pin)) { texte("pn-msg", "Le PIN doit contenir 6 à 12 chiffres"); return null; }
+    ecrireStockage("tableau_pin", pin);
+    return pin;
+  }
+
+  function envoyerCommande(action, valeur) {
+    if (envoiEnCours) { return; }
+    var url = CONFIG.relaisMaison;
+    if (!url || url.indexOf("https://script.google.com/") !== 0) { texte("pn-msg", "Relais non configuré"); return; }
+    var pin = lirePin(); if (!pin) { return; }
+    envoiEnCours = true; texte("pn-msg", "Envoi de la commande…");
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+    xhr.timeout = 25000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      envoiEnCours = false;
+      var rep = null;
+      if (xhr.status === 200) { try { rep = JSON.parse(xhr.responseText); } catch (e) { rep = null; } }
+      if (rep && rep.ok) {
+        texte("pn-msg", "Commande envoyée ✓");
+        if (action === "power") { climActuelle.marche = (valeur === "on"); }
+        if (action === "mode") { climActuelle.mode = valeur; }
+        if (action === "temp") { climActuelle.tempCible = valeur; tempVoulue = null; }
+        majPanneau();
+        setTimeout(chargerMaison, 4000);
+      } else {
+        if (rep && rep.pinFaux) { try { window.localStorage.removeItem("tableau_pin"); } catch (e) { /* rien */ } }
+        texte("pn-msg", rep && rep.erreur ? String(rep.erreur).substring(0, 120) : "Pas de réponse du relais, réessayez");
+      }
+    };
+    try { xhr.send(JSON.stringify({ pin: pin, action: action, valeur: valeur })); }
+    catch (e) { envoiEnCours = false; texte("pn-msg", "Envoi impossible"); }
+  }
+
+  function changerTemp(delta) {
+    if (!climActuelle) { return; }
+    var base = tempVoulue !== null ? tempVoulue : (typeof climActuelle.tempCible === "number" ? Math.round(climActuelle.tempCible) : 24);
+    tempVoulue = Math.max(16, Math.min(30, base + delta));
+    majPanneau();
+    texte("pn-msg", "");
+    if (minuterieTemp) { clearTimeout(minuterieTemp); }
+    minuterieTemp = setTimeout(function () { minuterieTemp = null; envoyerCommande("temp", tempVoulue); }, 1500);
+  }
+
+  $("pn-power").addEventListener("click", function () { if (climActuelle) { envoyerCommande("power", climActuelle.marche ? "off" : "on"); } });
+  $("pn-moins").addEventListener("click", function () { changerTemp(-1); });
+  $("pn-plus").addEventListener("click", function () { changerTemp(1); });
+  (function () {
+    var modes = $("panneau").querySelectorAll("[data-mode]");
+    for (var i = 0; i < modes.length; i++) {
+      modes[i].addEventListener("click", function () { envoyerCommande("mode", this.getAttribute("data-mode")); });
+    }
+  })();
+  $("pn-fermer").addEventListener("click", fermerPanneau);
 
   /* ================= BOUCLE PRINCIPALE ================= */
   function majTout() {
