@@ -98,6 +98,8 @@
   #adhan-btn { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.6vw; padding: 1.3vh 0.8vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
   #adhan-btn.actif { background: #173826; color: #9fe0b5; }
   #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 600; }
+  #adhan-btn, #adhan-test, #courses, #notes, .appareil.cliquable, .pn-btn, .pn-fermer, .cs-item, #ville, #bandeau, #astuce { cursor: pointer; }
+  #adhan-etat { margin-top: 0.6vh; font-size: 1.3vw; color: #e3b766; text-align: center; min-height: 1.8vh; }
   #credit { margin-top: 0.6vh; font-size: 0.95vw; color: #4f6079; text-align: center; }
   #adhan-test { margin-left: 0.8vw; text-align: center; font-size: 1.6vw; padding: 1.3vh 1.2vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
 
@@ -186,6 +188,7 @@
     </div>
     <div id="compte"></div>
     <div id="adhan-ligne"><div id="adhan-btn"></div><div id="adhan-test">&#9654; Tester</div></div>
+    <div id="adhan-etat"></div>
     <div id="credit">Adhan : enregistrement de RJStefanski (Freesound n&deg;255231), licence CC BY 3.0 &mdash; raccourci et normalis&eacute;</div>
   </div>
 </div>
@@ -218,7 +221,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.4";
+  var VERSION_PAGE = "4.5";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -615,8 +618,10 @@
     };
     audio.src = fichier;
     try { audio.currentTime = 0; } catch (e) { /* pas encore chargé */ }
+    try { audio.load(); } catch (e) { /* rien */ }
+    texte("adhan-etat", "Chargement du son…");
     var p = audio.play();
-    if (p && p.then) { p.then(null, function () { /* lecture refusée */ }); }
+    if (p && p.then) { p.then(null, function (err) { texte("adhan-etat", "Lecture refusée par l'appareil : touchez à nouveau Tester"); }); }
   }
   var testEnCours = false;
   function arreterAdhan() {
@@ -634,7 +639,11 @@
     setTimeout(function () { if (!finBandeau) { try { audio.pause(); } catch (e) { /* rien */ } } }, 3000);
   });
   $("bandeau").addEventListener("click", arreterAdhan);
-  audio.addEventListener("ended", function () { if (testEnCours) { arreterAdhan(); } });
+  audio.addEventListener("ended", function () { texte("adhan-etat", ""); if (testEnCours) { arreterAdhan(); } });
+  audio.addEventListener("playing", function () { texte("adhan-etat", "\u25B6 Son en cours de lecture"); });
+  audio.addEventListener("waiting", function () { texte("adhan-etat", "Chargement du son…"); });
+  audio.addEventListener("pause", function () { if (!audio.ended) { texte("adhan-etat", ""); } });
+  audio.addEventListener("error", function () { var c = audio.error ? audio.error.code : "?"; texte("adhan-etat", "Erreur de lecture (code " + c + ")"); });
 
   // Bouton « Tester » : joue l'adhan en entier avec le bandeau, sans attendre l'heure de la prière.
   $("adhan-test").addEventListener("click", function () {
