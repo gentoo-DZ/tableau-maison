@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Maison">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.open-meteo.com http://api.open-meteo.com https://script.google.com https://script.googleusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://script.google.com https://script.googleusercontent.com; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.open-meteo.com http://api.open-meteo.com https://script.google.com https://script.googleusercontent.com">
 <title>Tableau de la maison</title>
 <!--
   Tableau d'affichage de la maison — conçu pour iPad mini 1 (iOS 9.3.6, Safari 9).
@@ -190,7 +190,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.1";
+  var VERSION_PAGE = "4.2";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -460,6 +460,7 @@
 
   function chargerMeteo() {
     if (!CONFIG.meteo) { $("meteo").style.display = "none"; return; }
+    if (CONFIG.relaisMaison) { return; } // la météo arrive avec les données du relais (compatible iOS 9)
     var v = ville();
     var proto = window.location.protocol === "http:" ? "http:" : "https:";
     var url = proto + "//api.open-meteo.com/v1/forecast?latitude=" + v.lat + "&longitude=" + v.lng +
@@ -674,24 +675,102 @@
     }
   }
 
+  /* ================= OUTILS RELAIS : JSONP + SIGNATURE =================
+     Le Safari d'iOS 9 refuse les requêtes XHR que Google redirige : on charge donc les réponses
+     du relais comme un petit script (JSONP). Les commandes sont signées avec le PIN (HMAC-SHA256) :
+     le PIN ne quitte jamais l'iPad. */
+  var compteurJsonp = 0;
+  function appelRelais(params, rappel) {
+    var url = CONFIG.relaisMaison;
+    if (!url || url.indexOf("https://script.google.com/") !== 0) { rappel(null); return; }
+    compteurJsonp += 1;
+    var nom = "relaisCb" + compteurJsonp + "_" + new Date().getTime();
+    var fini = false, script = document.createElement("script");
+    function terminer(data) {
+      if (fini) { return; }
+      fini = true;
+      try { delete window[nom]; } catch (e) { window[nom] = undefined; }
+      if (script.parentNode) { script.parentNode.removeChild(script); }
+      rappel(data);
+    }
+    window[nom] = function (data) { terminer(data); };
+    var morceaux = ["cb=" + nom];
+    for (var k in params) { if (params.hasOwnProperty(k)) { morceaux.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k])); } }
+    script.src = url + "?" + morceaux.join("&");
+    script.onerror = function () { terminer(null); };
+    setTimeout(function () { terminer(null); }, 25000);
+    document.getElementsByTagName("head")[0].appendChild(script);
+  }
+
+  /* SHA-256 et HMAC-SHA256 (ES5, pour l'ancien Safari) */
+  function sha256Octets(octets) {
+    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var m = octets.slice(0), longueurBits = octets.length * 8, i, j;
+    m.push(0x80);
+    while (m.length % 64 !== 56) { m.push(0); }
+    m.push(0, 0, 0, 0, (longueurBits >>> 24) & 255, (longueurBits >>> 16) & 255, (longueurBits >>> 8) & 255, longueurBits & 255);
+    var w = new Array(64);
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (i = 0; i < m.length; i += 64) {
+      for (j = 0; j < 16; j++) { w[j] = (m[i + 4 * j] << 24) | (m[i + 4 * j + 1] << 16) | (m[i + 4 * j + 2] << 8) | m[i + 4 * j + 3]; }
+      for (j = 16; j < 64; j++) {
+        var s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+        var s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[j] + w[j]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var sortie = [];
+    for (i = 0; i < 8; i++) { sortie.push((H[i] >>> 24) & 255, (H[i] >>> 16) & 255, (H[i] >>> 8) & 255, H[i] & 255); }
+    return sortie;
+  }
+  function texteEnOctets(t) {
+    var u = unescape(encodeURIComponent(t)), r = [];
+    for (var i = 0; i < u.length; i++) { r.push(u.charCodeAt(i)); }
+    return r;
+  }
+  function hmacSha256Hex(cle, message) {
+    var k = texteEnOctets(cle), i;
+    if (k.length > 64) { k = sha256Octets(k); }
+    while (k.length < 64) { k.push(0); }
+    var ipad = [], opad = [];
+    for (i = 0; i < 64; i++) { ipad.push(k[i] ^ 0x36); opad.push(k[i] ^ 0x5c); }
+    var interne = sha256Octets(ipad.concat(texteEnOctets(message)));
+    var resultat = sha256Octets(opad.concat(interne)), hex = "";
+    for (i = 0; i < resultat.length; i++) { hex += (resultat[i] < 16 ? "0" : "") + resultat[i].toString(16); }
+    return hex;
+  }
+  function nonceAleatoire() {
+    var h = "";
+    for (var i = 0; i < 16; i++) { h += Math.floor(Math.random() * 16).toString(16); }
+    return h;
+  }
+
   function chargerMaison() {
     var url = CONFIG.relaisMaison;
     if (!url || url.indexOf("https://script.google.com/") !== 0) { messageMaison("À configurer : relais LG non installé"); return; }
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", url, true);
-    xhr.timeout = 20000;
-    xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4) { return; }
-      var data = null;
-      if (xhr.status === 200) { try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; } }
+    var v = ville();
+    appelRelais({ quoi: "etat", lat: v.lat, lng: v.lng }, function (data) {
+      if (data && data.meteo && data.meteo.current_weather && data.meteo.daily) { try { afficherMeteo(data.meteo); } catch (e) { /* météo ignorée */ } }
       if (data && data.ok) { afficherMaison(data); }
       else if (!$("maison-contenu").firstChild || $("maison-contenu").firstChild.className === "vide") { messageMaison("Maison connectée indisponible pour le moment"); }
-    };
-    try { xhr.send(); } catch (e) { messageMaison("Maison connectée indisponible pour le moment"); }
+    });
   }
 
   /* ================= COMMANDE DU CLIMATISEUR =================
-     Le PIN est vérifié par le relais (côté serveur). Il est mémorisé sur cet iPad seulement. */
+     Le PIN signe chaque commande (il n'est jamais envoyé) et reste mémorisé sur cet iPad seulement. */
   var climActuelle = null, panneauOuvert = false, envoiEnCours = false, tempVoulue = null, minuterieTemp = null;
 
   function ouvrirPanneau() { if (!climActuelle) { return; } panneauOuvert = true; tempVoulue = null; texte("pn-msg", ""); majPanneau(); $("panneau").style.display = "block"; }
@@ -725,16 +804,12 @@
     if (!url || url.indexOf("https://script.google.com/") !== 0) { texte("pn-msg", "Relais non configuré"); return; }
     var pin = lirePin(); if (!pin) { return; }
     envoiEnCours = true; texte("pn-msg", "Envoi de la commande…");
-    var xhr = new XMLHttpRequest();
-    xhr.open("POST", url, true);
-    xhr.timeout = 25000;
-    xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4) { return; }
+    var val = String(valeur), ts = String(Math.floor(new Date().getTime() / 1000)), nonce = nonceAleatoire();
+    var sig = hmacSha256Hex(pin, action + "|" + val + "|" + ts + "|" + nonce);
+    appelRelais({ quoi: "cmd", action: action, valeur: val, ts: ts, nonce: nonce, sig: sig }, function (rep) {
       envoiEnCours = false;
-      var rep = null;
-      if (xhr.status === 200) { try { rep = JSON.parse(xhr.responseText); } catch (e) { rep = null; } }
       if (rep && rep.ok) {
-        texte("pn-msg", "Commande envoyée ✓");
+        texte("pn-msg", "Commande envoyée \u2713");
         if (action === "power") { climActuelle.marche = (valeur === "on"); }
         if (action === "mode") { climActuelle.mode = valeur; }
         if (action === "temp") { climActuelle.tempCible = valeur; tempVoulue = null; }
@@ -744,9 +819,7 @@
         if (rep && rep.pinFaux) { try { window.localStorage.removeItem("tableau_pin"); } catch (e) { /* rien */ } }
         texte("pn-msg", rep && rep.erreur ? String(rep.erreur).substring(0, 120) : "Pas de réponse du relais, réessayez");
       }
-    };
-    try { xhr.send(JSON.stringify({ pin: pin, action: action, valeur: valeur })); }
-    catch (e) { envoiEnCours = false; texte("pn-msg", "Envoi impossible"); }
+    });
   }
 
   function changerTemp(delta) {
