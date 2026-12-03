@@ -98,6 +98,7 @@
   #adhan-btn { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.6vw; padding: 1.3vh 0.8vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
   #adhan-btn.actif { background: #173826; color: #9fe0b5; }
   #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 600; }
+  #credit { margin-top: 0.6vh; font-size: 0.95vw; color: #4f6079; text-align: center; }
   #adhan-test { margin-left: 0.8vw; text-align: center; font-size: 1.6vw; padding: 1.3vh 1.2vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
 
   /* Bandeau de prière et astuce plein écran */
@@ -185,6 +186,7 @@
     </div>
     <div id="compte"></div>
     <div id="adhan-ligne"><div id="adhan-btn"></div><div id="adhan-test">&#9654; Tester</div></div>
+    <div id="credit">Adhan : enregistrement de RJStefanski (Freesound n&deg;255231), licence CC BY 3.0 &mdash; raccourci et normalis&eacute;</div>
   </div>
 </div>
 <div id="bandeau"><div class="ar" id="bandeau-ar"></div><div class="fr" id="bandeau-fr">Touchez pour arrêter l'adhan</div></div>
@@ -216,7 +218,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.3";
+  var VERSION_PAGE = "4.4";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
