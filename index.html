@@ -221,7 +221,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.6";
+  var VERSION_PAGE = "4.7";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -597,6 +597,7 @@
      Il faut donc toucher le bouton « Activer l'adhan » une fois après chaque ouverture de la page. */
   var audio = $("adhan");
   var adhanActif = false, dejaJoue = {}, finBandeau = 0, fichierEnCours = "";
+  var testEnCours = false;
 
   function majBouton(texteBouton, classe) {
     var b = $("adhan-btn");
@@ -604,53 +605,131 @@
     if (b.className !== classe) { b.className = classe; }
   }
   function etatBouton() {
-    if (adhanActif) { majBouton("Adhan activé \u2713", "actif"); }
+    if (adhanActif) { majBouton("Adhan activé ✓", "actif"); }
     else { majBouton("Activer l'adhan", "alerte"); }
   }
 
-  function jouer(fichier, secours) {
+  /* --- Lecture par Web Audio (le lecteur multimédia d'iOS 9 refuse les fichiers du site, code 4).
+         Le son est téléchargé par le tableau lui-même puis joué par le moteur audio d'iOS. --- */
+  var Contexte = window.AudioContext || window.webkitAudioContext;
+  var ctxAudio = null, tampons = {}, sourceEnCours = null, minuterieFin = null;
+
+  function contexte() {
+    if (!ctxAudio && Contexte) { try { ctxAudio = new Contexte(); } catch (e) { ctxAudio = null; } }
+    return ctxAudio;
+  }
+  // À appeler dans un toucher : iOS n'autorise le son qu'après un geste de l'utilisateur.
+  function deverrouillerAudio() {
+    var c = contexte(); if (!c) { return; }
+    try {
+      var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+      s.buffer = b; s.connect(c.destination);
+      if (s.start) { s.start(0); } else { s.noteOn(0); }
+      if (c.resume) { c.resume(); }
+    } catch (e) { /* rien */ }
+  }
+  document.addEventListener("touchend", deverrouillerAudio, false);
+
+  function chargerTampon(fichier, ok, ko) {
+    if (tampons[fichier]) { ok(tampons[fichier]); return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", fichier, true);
+    xhr.responseType = "arraybuffer";
+    xhr.timeout = 60000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if (xhr.status !== 200 || !xhr.response) { ko("téléchargement impossible (" + xhr.status + ")"); return; }
+      try {
+        contexte().decodeAudioData(xhr.response, function (buf) { tampons[fichier] = buf; ok(buf); }, function () { ko("format non décodé"); });
+      } catch (e) { ko("décodage impossible"); }
+    };
+    try { xhr.send(); } catch (e) { ko("envoi impossible"); }
+  }
+
+  function arreterSource() {
+    if (minuterieFin) { clearTimeout(minuterieFin); minuterieFin = null; }
+    if (sourceEnCours) {
+      try { if (sourceEnCours.stop) { sourceEnCours.stop(0); } else { sourceEnCours.noteOff(0); } } catch (e) { /* rien */ }
+      sourceEnCours = null;
+    }
+  }
+
+  function finLecture() {
+    sourceEnCours = null; minuterieFin = null;
+    texte("adhan-etat", "");
+    if (testEnCours) { arreterAdhan(); }
+  }
+
+  function jouerWebAudio(fichier, secours, dureeMax) {
+    fichierEnCours = fichier;
+    texte("adhan-etat", "Chargement du son…");
+    chargerTampon(fichier, function (buf) {
+      arreterSource();
+      var c = contexte();
+      if (c.resume) { c.resume(); }
+      var s = c.createBufferSource();
+      s.buffer = buf; s.connect(c.destination);
+      if (s.start) { s.start(0); } else { s.noteOn(0); }
+      sourceEnCours = s;
+      texte("adhan-etat", "▶ Son en cours de lecture");
+      var duree = dureeMax ? Math.min(dureeMax, buf.duration) : buf.duration;
+      minuterieFin = setTimeout(function () { arreterSource(); finLecture(); }, Math.ceil(duree * 1000) + 300);
+    }, function (raison) {
+      if (secours) { jouerWebAudio(secours, null, dureeMax); return; }
+      texte("adhan-etat", "Son impossible : " + raison);
+      if (testEnCours) { testEnCours = false; $("bandeau").style.display = "none"; }
+    });
+  }
+
+  /* --- Lecture classique (navigateurs sans Web Audio) --- */
+  function jouerClassique(fichier, secours) {
     fichierEnCours = fichier;
     audio.onerror = function () {
-      if (secours && fichierEnCours !== secours) { jouer(secours, null); }
+      if (secours && fichierEnCours !== secours) { jouerClassique(secours, null); }
       else {
-        majBouton("Fichier " + fichier + " absent du site", "alerte");
+        var c = audio.error ? audio.error.code : "?";
+        texte("adhan-etat", "Erreur de lecture (code " + c + ")");
         if (testEnCours) { testEnCours = false; $("bandeau").style.display = "none"; }
       }
     };
     audio.src = fichier;
-    try { audio.currentTime = 0; } catch (e) { /* pas encore chargé */ }
     try { audio.load(); } catch (e) { /* rien */ }
     texte("adhan-etat", "Chargement du son…");
     var p = audio.play();
-    if (p && p.then) { p.then(null, function (err) { texte("adhan-etat", "Lecture refusée par l'appareil : touchez à nouveau Tester"); }); }
+    if (p && p.then) { p.then(null, function () { texte("adhan-etat", "Lecture refusée : touchez à nouveau Tester"); }); }
   }
-  var testEnCours = false;
+  audio.addEventListener("playing", function () { texte("adhan-etat", "▶ Son en cours de lecture"); });
+  audio.addEventListener("ended", function () { texte("adhan-etat", ""); if (testEnCours) { arreterAdhan(); } });
+
+  function jouer(fichier, secours, dureeMax) {
+    if (Contexte) { jouerWebAudio(fichier, secours, dureeMax); }
+    else {
+      jouerClassique(fichier, secours);
+      if (dureeMax) { setTimeout(function () { if (!finBandeau && !testEnCours) { try { audio.pause(); } catch (e) { /* rien */ } } }, dureeMax * 1000); }
+    }
+  }
+
   function arreterAdhan() {
+    arreterSource();
     try { audio.pause(); } catch (e) { /* rien */ }
     finBandeau = 0; testEnCours = false;
+    texte("adhan-etat", "");
     $("bandeau").style.display = "none";
   }
 
   $("adhan-btn").addEventListener("click", function () {
+    deverrouillerAudio();
     if (adhanActif) { adhanActif = false; arreterAdhan(); etatBouton(); return; }
     adhanActif = true;
     etatBouton();
-    // Ce premier toucher « débloque » le son : on joue 3 secondes d'essai.
-    jouer(CONFIG.adhanFichier, CONFIG.adhanSecours);
-    setTimeout(function () { if (!finBandeau) { try { audio.pause(); } catch (e) { /* rien */ } } }, 3000);
+    // Ce premier toucher « débloque » le son : 3 secondes d'essai, et le son reste prêt en mémoire.
+    jouer(CONFIG.adhanFichier, CONFIG.adhanSecours, 3);
   });
   $("bandeau").addEventListener("click", arreterAdhan);
-  audio.addEventListener("ended", function () { texte("adhan-etat", ""); if (testEnCours) { arreterAdhan(); } });
-  audio.addEventListener("playing", function () { texte("adhan-etat", "\u25B6 Son en cours de lecture"); });
-  audio.addEventListener("waiting", function () { texte("adhan-etat", "Chargement du son…"); });
-  audio.addEventListener("pause", function () { if (!audio.ended) { texte("adhan-etat", ""); } });
-  audio.addEventListener("error", function () {
-    var c = audio.error ? audio.error.code : "?";
-    texte("adhan-etat", "Erreur de lecture (code " + c + ", fichier " + fichierEnCours + ")");
-  });
 
   // Bouton « Tester » : joue l'adhan en entier avec le bandeau, sans attendre l'heure de la prière.
   $("adhan-test").addEventListener("click", function () {
+    deverrouillerAudio();
     if (!adhanActif) { adhanActif = true; etatBouton(); }
     testEnCours = true;
     $("bandeau-ar").textContent = "اختبار الأذان";
