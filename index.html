@@ -187,7 +187,7 @@
     bandeauMinutes: 10,   // durée d'affichage du bandeau « c'est l'heure de la prière »
     // Adresse du relais Google Apps Script (lecture seule) qui lit le climatiseur et le frigo LG.
     // Laisser vide tant que le relais n'est pas installé.
-    relaisMaison: "",
+    relaisMaison: "https://script.google.com/macros/s/AKfycbzWUpqRcvVc2R5rtGIMH3MtluX5s12b_ZY33UfKzAsbbDMBklfHsag0OHh3NPy6KLU19A/exec",
     relaisMinutes: 3,     // fréquence de mise à jour de la maison connectée
     nuitDebut: 22,        // l'écran s'assombrit de 22 h à 6 h
     nuitFin: 6
@@ -636,7 +636,7 @@
       } else if (a.type === "frigo") {
         var f = [];
         if (a.porteOuverte) { f.push({ t: "Porte ouverte !", c: "alerte" }); f.push({ t: " " }); }
-        f.push({ t: "Frigo " + degre(a.frigo) + " · Congél. " + degre(a.congel) });
+        f.push({ t: "Frigo " + degre(a.frigo) + (typeof a.congel === "number" ? " · Congél. " + degre(a.congel) : "") });
         ligneAppareil(zone, nom, f);
       }
     }
