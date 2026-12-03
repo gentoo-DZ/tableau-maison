@@ -17,121 +17,133 @@
 <style>
   html, body { margin: 0; padding: 0; height: 100%; }
   body {
-    background: #0b1220; color: #e8edf5;
+    background: #0a1020;
+    background: -webkit-linear-gradient(top, #0d1628 0%, #070b16 100%);
+    background: linear-gradient(to bottom, #0d1628 0%, #070b16 100%);
+    color: #eef2f8;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: rgba(0,0,0,0);
+    -webkit-text-size-adjust: 100%;
     overflow: hidden;
-    -webkit-transition: opacity 2s; transition: opacity 2s;
   }
-  body.nuit #page { opacity: 0.45; }
+  #page { -webkit-transition: opacity 2s; transition: opacity 2s; }
+  body.nuit #page { opacity: 0.4; }
   #page {
     display: -webkit-flex; display: flex;
     -webkit-flex-direction: row; flex-direction: row;
-    height: 100%; box-sizing: border-box; padding: 2.5vh 2.5vw;
+    height: 100%; box-sizing: border-box; padding: 2.4vh 2.2vw 2vh 2.2vw;
   }
-  #gauche {
-    -webkit-flex: 3; flex: 3;
-    display: -webkit-flex; display: flex;
-    -webkit-flex-direction: column; flex-direction: column;
-    padding-right: 2.5vw;
-  }
-  #droite {
-    -webkit-flex: 2; flex: 2;
-    display: -webkit-flex; display: flex;
-    -webkit-flex-direction: column; flex-direction: column;
-  }
-  .carte { background: #141d2e; border-radius: 14px; padding: 2vh 2vw; box-sizing: border-box; }
+  body.standalone #page { padding-top: 26px; }
+  #gauche { -webkit-flex: 63; flex: 63; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding-right: 1.8vw; min-width: 0; }
+  #droite { -webkit-flex: 37; flex: 37; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; }
+  .carte { background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 1.6vh 1.6vw; box-sizing: border-box; }
+  .titre { margin: 0 0 0.9vh 0; font-size: 1.55vw; font-weight: 600; color: #8ea2bf; text-transform: uppercase; letter-spacing: 0.1em; }
+  .titre .pastille { float: right; background: #e3b766; color: #0b1220; border-radius: 10px; padding: 0 0.7vw; letter-spacing: 0; font-size: 1.5vw; }
+  .vide { font-size: 1.6vw; color: #5d6f88; line-height: 1.35; }
+  .indice { font-size: 1.35vw; color: #e3b766; margin-top: 0.6vh; }
 
-  #salut { font-size: 2.6vw; color: #8fa3bf; }
-  #heure { font-size: 12.5vw; font-weight: 200; line-height: 1; letter-spacing: -0.02em; margin: 0.5vh 0; }
-  #heure .sec { font-size: 4vw; color: #8fa3bf; margin-left: 0.6vw; }
-  #date { font-size: 3.2vw; font-weight: 300; }
-  #hijri { font-size: 3vw; color: #e3b766; direction: rtl; text-align: left; margin-top: 0.8vh; unicode-bidi: plaintext; }
+  /* En-tête : salutation, horloge, dates */
+  #salut { font-size: 2.3vw; color: #8ea2bf; }
+  #heure { font-size: 13vw; font-weight: 100; line-height: 0.95; letter-spacing: -0.03em; margin: 0.4vh 0 0.6vh -0.4vw; }
+  #heure .sec { font-size: 3.6vw; font-weight: 300; color: #8ea2bf; margin-left: 0.6vw; letter-spacing: 0; }
+  #ligne-dates { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  #date { font-size: 2.8vw; font-weight: 300; margin-right: 2vw; }
+  #hijri { font-size: 2.6vw; color: #e3b766; direction: rtl; unicode-bidi: plaintext; }
 
-  #message { margin-top: 2vh; direction: rtl; text-align: right; border-right: 4px solid #e3b766; }
-  #message-texte { font-size: 2.8vw; line-height: 1.5; }
-  #message-source { font-size: 1.7vw; color: #8fa3bf; margin-top: 0.6vh; }
-  #adhan-btn { margin-top: 1.2vh; text-align: center; font-size: 1.9vw; padding: 1.3vh 1vw; border-radius: 10px; background: #22304a; color: #e8edf5; }
-  #adhan-btn.actif { background: #173826; color: #9fe0b5; }
-  #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 500; }
-  #bandeau { position: fixed; top: 0; left: 0; right: 0; display: none; z-index: 10; background: #e3b766; color: #0b1220; text-align: center; padding: 3vh 2vw; }
-  #bandeau .ar { font-size: 4.5vw; font-weight: 500; direction: rtl; }
-  #bandeau .fr { font-size: 2vw; margin-top: 0.8vh; }
-  #meteo { margin-top: 1.5vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-  #meteo-actuel { font-size: 6vw; font-weight: 200; margin-right: 2vw; white-space: nowrap; }
-  #meteo-desc { font-size: 2.2vw; color: #8fa3bf; }
-  #previsions { display: -webkit-flex; display: flex; margin-left: auto; }
-  .jour { text-align: center; margin-left: 2.2vw; font-size: 1.9vw; color: #b9c6d8; }
-  .jour .ic { font-size: 3vw; display: block; }
+  /* Ligne du milieu : météo + message du jour */
+  #milieu { display: -webkit-flex; display: flex; margin-top: 2vh; }
+  #meteo { -webkit-flex: 1; flex: 1; margin-right: 1.4vw; min-width: 0; }
+  #meteo-haut { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #meteo-actuel { font-size: 4.6vw; font-weight: 200; white-space: nowrap; margin-right: 1.2vw; }
+  #meteo-desc { font-size: 1.6vw; color: #b9c6d8; line-height: 1.3; }
+  #previsions { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; margin-top: 0.8vh; }
+  .jour { text-align: center; font-size: 1.45vw; color: #b9c6d8; }
+  .jour .ic { font-size: 2.3vw; display: block; }
+  #message { -webkit-flex: 1.35; flex: 1.35; direction: rtl; text-align: right; border-right: 4px solid #e3b766; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; min-width: 0; }
+  #message-texte { font-size: 2.45vw; line-height: 1.5; }
+  #message-source { font-size: 1.45vw; color: #8ea2bf; margin-top: 0.5vh; }
 
+  /* Bas : maison, courses, rappels */
   #bas { margin-top: 2vh; -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
-  #maison { -webkit-flex: 1; flex: 1; margin-right: 1.5vw; overflow: hidden; }
-  #notes { -webkit-flex: 1; flex: 1; overflow: hidden; }
-  #maison h2 { margin: 0 0 1vh 0; font-size: 1.9vw; font-weight: 500; color: #8fa3bf; text-transform: uppercase; letter-spacing: 0.08em; }
-  .appareil { font-size: 1.9vw; line-height: 1.3; margin-bottom: 0.9vh; }
-  .appareil .nom { font-weight: 500; }
-  .appareil .detail { color: #b9c6d8; font-size: 1.7vw; }
-  .appareil .on { color: #9fe0b5; } .appareil .off { color: #5d6f88; }
-  .appareil .alerte { color: #0b1220; background: #ff8a7a; border-radius: 6px; padding: 0 0.6vw; font-weight: 500; }
-  #maison .vide { font-size: 1.8vw; color: #5d6f88; }
-  .appareil.cliquable .nom:after { content: "  \203A  commander"; color: #e3b766; font-weight: 400; font-size: 1.6vw; }
-  #panneau { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; display: none; background: rgba(5,9,18,0.94); }
-  #panneau .boite { position: absolute; top: 8vh; left: 12vw; right: 12vw; background: #141d2e; border-radius: 18px; padding: 3vh 3vw; text-align: center; }
-  #panneau h3 { margin: 0 0 1vh 0; font-size: 3vw; font-weight: 500; }
-  #pn-etat { font-size: 2.2vw; color: #8fa3bf; min-height: 3vh; }
+  #bas .carte { -webkit-flex: 1; flex: 1; overflow: hidden; min-width: 0; }
+  #maison, #courses { margin-right: 1.4vw; }
+  .appareil { font-size: 1.7vw; line-height: 1.3; margin-bottom: 1vh; }
+  .appareil .nom { font-weight: 600; }
+  .appareil .detail { color: #b9c6d8; font-size: 1.5vw; }
+  .appareil .on { color: #9fe0b5; } .appareil .off { color: #6b7d96; }
+  .appareil .alerte { color: #0b1220; background: #ff8a7a; border-radius: 6px; padding: 0 0.5vw; font-weight: 600; }
+  .appareil.cliquable .nom:after { content: " \203A"; color: #e3b766; }
+  #courses ul, #notes ul { margin: 0; padding: 0; list-style: none; }
+  #courses li { font-size: 1.75vw; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #notes li { font-size: 1.6vw; line-height: 1.35; margin-bottom: 0.7vh; max-height: 2.7em; overflow: hidden; }
+  #courses li:before { content: "\25CB  "; color: #e3b766; }
+  #notes li:before { content: "\2022  "; color: #8ea2bf; }
+
+  /* Colonne droite : prières */
+  #ville { font-size: 1.7vw; color: #8ea2bf; margin-bottom: 1vh; text-align: right; }
+  #ville b { color: #eef2f8; font-weight: 600; }
+  #prieres { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .priere { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 1; flex: 1; border-bottom: 1px solid rgba(255,255,255,0.07); padding: 0 0.8vw; font-size: 2.3vw; }
+  .priere:last-child { border-bottom: none; }
+  .priere .fr { width: 34%; }
+  .priere .ar { width: 30%; text-align: center; color: #8ea2bf; font-size: 2.3vw; }
+  .priere .h { margin-left: auto; font-weight: 300; font-size: 3.1vw; }
+  .priere.passee { color: #55667e; } .priere.passee .ar { color: #46566d; }
+  .priere.chourouk { font-size: 1.8vw; } .priere.chourouk .h { font-size: 2.3vw; }
+  .priere.prochaine { background: #e3b766; color: #0b1220; border-radius: 12px; border-bottom-color: transparent; }
+  .priere.prochaine .ar { color: #0b1220; }
+  #compte { margin-top: 1.2vh; text-align: center; font-size: 2vw; color: #e3b766; }
+  #adhan-ligne { display: -webkit-flex; display: flex; margin-top: 1vh; }
+  #adhan-btn { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.6vw; padding: 1.3vh 0.8vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
+  #adhan-btn.actif { background: #173826; color: #9fe0b5; }
+  #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 600; }
+  #adhan-test { margin-left: 0.8vw; text-align: center; font-size: 1.6vw; padding: 1.3vh 1.2vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
+
+  /* Bandeau de prière et astuce plein écran */
+  #bandeau { position: fixed; top: 0; left: 0; right: 0; display: none; z-index: 10; background: #e3b766; color: #0b1220; text-align: center; padding: 3vh 2vw; }
+  #bandeau .ar { font-size: 4.5vw; font-weight: 600; direction: rtl; }
+  #bandeau .fr { font-size: 2vw; margin-top: 0.8vh; }
+  #astuce { position: fixed; left: 25vw; right: 25vw; bottom: 1vh; z-index: 5; display: none; text-align: center; font-size: 1.5vw; color: #0b1220; background: #e3b766; border-radius: 10px; padding: 0.8vh 1vw; }
+
+  /* Panneaux (climatiseur, courses) */
+  .panneau { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; display: none; background: rgba(5,9,18,0.95); }
+  .panneau .boite { position: absolute; top: 6vh; left: 12vw; right: 12vw; max-height: 86vh; overflow: auto; -webkit-overflow-scrolling: touch; background: #141d2e; border-radius: 18px; padding: 3vh 3vw; text-align: center; box-sizing: border-box; }
+  .panneau h3 { margin: 0 0 1vh 0; font-size: 3vw; font-weight: 600; }
+  #pn-etat { font-size: 2.2vw; color: #8ea2bf; min-height: 3vh; }
   .pn-ligne { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; margin-top: 3vh; }
-  .pn-btn { display: inline-block; min-width: 9vw; padding: 2vh 2vw; margin: 0 1vw; border-radius: 14px; background: #22304a; color: #e8edf5; font-size: 2.6vw; }
-  .pn-btn.actif { background: #e3b766; color: #0b1220; font-weight: 500; }
+  .pn-btn { display: inline-block; min-width: 9vw; padding: 2vh 2vw; margin: 0 1vw; border-radius: 14px; background: #22304a; color: #eef2f8; font-size: 2.6vw; }
+  .pn-btn.actif { background: #e3b766; color: #0b1220; font-weight: 600; }
   .pn-btn.rond { min-width: 0; width: 9vw; font-size: 4vw; padding: 1vh 0; }
   #pn-temp { font-size: 8vw; font-weight: 200; width: 22vw; }
-  #pn-msg { margin-top: 3vh; font-size: 2.1vw; min-height: 3vh; color: #e3b766; }
-  #pn-fermer { margin-top: 3vh; color: #8fa3bf; font-size: 2.2vw; }
-  @media (orientation: portrait) { #panneau .boite { left: 5vw; right: 5vw; } #panneau h3 { font-size: 4.5vw; } #pn-etat, #pn-msg, #pn-fermer { font-size: 3.2vw; } .pn-btn { font-size: 3.6vw; } #pn-temp { font-size: 12vw; } .pn-btn.rond { width: 14vw; font-size: 6vw; } .appareil.cliquable .nom:after { font-size: 2.4vw; } }
-  #notes h2, #prieres h2 { margin: 0 0 1vh 0; font-size: 1.9vw; font-weight: 500; color: #8fa3bf; text-transform: uppercase; letter-spacing: 0.08em; }
-  #notes ul { margin: 0; padding-left: 2.4vw; font-size: 2.4vw; line-height: 1.45; }
-  #notes .vide { font-size: 1.9vw; color: #5d6f88; }
-
-  #ville { font-size: 2vw; color: #8fa3bf; margin-bottom: 1.2vh; text-align: right; }
-  #ville b { color: #e8edf5; font-weight: 500; }
-  #prieres { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
-  .priere {
-    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
-    -webkit-flex: 1; flex: 1;
-    border-bottom: 1px solid #22304a; padding: 0 0.6vw; font-size: 2.6vw;
-  }
-  .priere:last-child { border-bottom: none; }
-  .priere .fr { width: 32%; }
-  .priere .ar { width: 30%; text-align: center; color: #8fa3bf; font-size: 2.6vw; }
-  .priere .h { margin-left: auto; font-weight: 300; font-size: 3.4vw; }
-  .priere.passee { color: #5d6f88; }
-  .priere.passee .ar { color: #4a5a72; }
-  .priere.chourouk { font-size: 2.1vw; }
-  .priere.chourouk .h { font-size: 2.6vw; }
-  .priere.prochaine { background: #e3b766; color: #0b1220; border-radius: 10px; border-bottom-color: transparent; }
-  .priere.prochaine .ar { color: #0b1220; }
-  #compte { margin-top: 1.5vh; text-align: center; font-size: 2.3vw; color: #e3b766; }
+  .pn-msg { margin-top: 2.5vh; font-size: 2.1vw; min-height: 3vh; color: #e3b766; }
+  .pn-fermer { margin-top: 2.5vh; color: #8ea2bf; font-size: 2.2vw; padding: 1vh; }
+  #cs-liste { text-align: left; margin-top: 2vh; }
+  .cs-item { font-size: 2.6vw; padding: 1.6vh 1.5vw; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .cs-item:before { content: "\25CB  "; color: #e3b766; }
+  .cs-item.fait { color: #5d6f88; text-decoration: line-through; }
+  .cs-item.fait:before { content: "\2713  "; color: #9fe0b5; }
 
   @media (orientation: portrait) {
     #page { -webkit-flex-direction: column; flex-direction: column; }
     #gauche { padding-right: 0; -webkit-flex: none; flex: none; }
-    #droite { margin-top: 2vh; }
-    #heure { font-size: 22vw; }
-    #salut, #date { font-size: 4.2vw; }
-    #hijri { font-size: 4vw; }
-    #meteo-actuel { font-size: 9vw; }
-    #meteo-desc { font-size: 3vw; }
-    .jour { font-size: 2.8vw; } .jour .ic { font-size: 4.5vw; }
-    #bas { -webkit-flex: none; flex: none; max-height: 27vh; }
-    #maison h2 { font-size: 2.8vw; } .appareil { font-size: 3vw; } .appareil .detail { font-size: 2.7vw; } #maison .vide { font-size: 2.6vw; }
-    #notes h2, #prieres h2, #ville { font-size: 2.8vw; }
-    #notes ul { font-size: 3.4vw; padding-left: 4vw; }
-    .priere { font-size: 3.8vw; } .priere .ar { font-size: 3.8vw; } .priere .h { font-size: 4.8vw; }
-    .priere.chourouk { font-size: 3vw; } .priere.chourouk .h { font-size: 3.8vw; }
-    #compte { font-size: 3.4vw; }
-    #message-texte { font-size: 4vw; } #message-source { font-size: 2.6vw; }
-    #adhan-btn { font-size: 3vw; }
+    #droite { margin-top: 1.5vh; -webkit-flex: 1; flex: 1; }
+    #heure { font-size: 14vw; }
+    #salut { font-size: 3.6vw; } #date { font-size: 4.2vw; } #hijri { font-size: 3.9vw; }
+    .titre, .titre .pastille { font-size: 2.4vw; } .vide { font-size: 2.6vw; } .indice { font-size: 2.2vw; }
+    #meteo-actuel { font-size: 7vw; } #meteo-desc { font-size: 2.5vw; } .jour { font-size: 2.3vw; } .jour .ic { font-size: 3.6vw; }
+    #message-texte { font-size: 3.6vw; } #message-source { font-size: 2.3vw; }
+    #bas { -webkit-flex: none; flex: none; height: 16vh; } #milieu { margin-top: 1.2vh; } #bas { margin-top: 1.2vh; }
+    .appareil { font-size: 2.6vw; } .appareil .detail { font-size: 2.3vw; }
+    #courses li { font-size: 2.7vw; } #notes li { font-size: 2.5vw; }
+    #ville { font-size: 2.6vw; }
+    .priere, .priere .ar { font-size: 3vw; } .priere .h { font-size: 3.8vw; } .priere.chourouk, .priere.chourouk .h { font-size: 2.5vw; } #droite { margin-top: 1vh; } #ville { margin-bottom: 0.5vh; }
+    #compte { font-size: 3vw; } #adhan-btn, #adhan-test { font-size: 2.6vw; }
     #bandeau .ar { font-size: 6.5vw; } #bandeau .fr { font-size: 3vw; }
+    #astuce { left: 8vw; right: 8vw; font-size: 2.4vw; }
+    .panneau .boite { left: 5vw; right: 5vw; } .panneau h3 { font-size: 4.5vw; }
+    #pn-etat, .pn-msg, .pn-fermer { font-size: 3.2vw; } .pn-btn { font-size: 3.6vw; } #pn-temp { font-size: 12vw; } .pn-btn.rond { width: 14vw; font-size: 6vw; }
+    .cs-item { font-size: 3.8vw; }
   }
 </style>
 </head>
@@ -140,24 +152,28 @@
   <div id="gauche">
     <div id="salut"></div>
     <div id="heure"></div>
-    <div id="date"></div>
-    <div id="hijri"></div>
-    <div id="meteo">
-      <div id="meteo-actuel"></div>
-      <div id="meteo-desc"></div>
-      <div id="previsions"></div>
-    </div>
-    <div id="message" class="carte">
-      <div id="message-texte"></div>
-      <div id="message-source"></div>
+    <div id="ligne-dates"><div id="date"></div><div id="hijri"></div></div>
+    <div id="milieu">
+      <div id="meteo" class="carte">
+        <div id="meteo-haut"><div id="meteo-actuel"></div><div id="meteo-desc"></div></div>
+        <div id="previsions"></div>
+      </div>
+      <div id="message" class="carte">
+        <div id="message-texte"></div>
+        <div id="message-source"></div>
+      </div>
     </div>
     <div id="bas">
       <div id="maison" class="carte">
-        <h2>Maison connectée</h2>
+        <div class="titre">Maison</div>
         <div id="maison-contenu"></div>
       </div>
+      <div id="courses" class="carte">
+        <div class="titre">Courses <span class="pastille" id="courses-nb"></span></div>
+        <div id="courses-contenu"></div>
+      </div>
       <div id="notes" class="carte">
-        <h2>Rappels</h2>
+        <div class="titre">Rappels</div>
         <div id="notes-contenu"></div>
       </div>
     </div>
@@ -165,23 +181,33 @@
   <div id="droite">
     <div id="ville"></div>
     <div id="prieres" class="carte">
-      <h2>Horaires de prière</h2>
+      <div class="titre">Horaires de prière</div>
     </div>
     <div id="compte"></div>
-    <div id="adhan-btn"></div>
+    <div id="adhan-ligne"><div id="adhan-btn"></div><div id="adhan-test">&#9654; Tester</div></div>
   </div>
 </div>
-<div id="bandeau"><div class="ar" id="bandeau-ar"></div><div class="fr">Touchez pour arrêter l'adhan</div></div>
+<div id="bandeau"><div class="ar" id="bandeau-ar"></div><div class="fr" id="bandeau-fr">Touchez pour arrêter l'adhan</div></div>
+<div id="astuce">Plein écran : touchez Partager &#8594; « Sur l'écran d'accueil », puis ouvrez le tableau depuis l'icône. (Touchez pour masquer)</div>
 <audio id="adhan" preload="none"></audio>
-<div id="panneau">
+<div id="panneau" class="panneau">
   <div class="boite">
     <h3 id="pn-titre">Climatiseur</h3>
     <div id="pn-etat"></div>
     <div class="pn-ligne"><span class="pn-btn" id="pn-power"></span></div>
     <div class="pn-ligne"><span class="pn-btn rond" id="pn-moins">&minus;</span><span id="pn-temp">&ndash;</span><span class="pn-btn rond" id="pn-plus">+</span></div>
     <div class="pn-ligne"><span class="pn-btn" data-mode="COOL">Froid</span><span class="pn-btn" data-mode="HEAT">Chaud</span><span class="pn-btn" data-mode="AUTO">Auto</span></div>
-    <div id="pn-msg"></div>
-    <div id="pn-fermer">Fermer</div>
+    <div id="pn-msg" class="pn-msg"></div>
+    <div id="pn-fermer" class="pn-fermer">Fermer</div>
+  </div>
+</div>
+<div id="cs-panneau" class="panneau">
+  <div class="boite">
+    <h3>Liste de courses</h3>
+    <div class="pn-ligne"><span class="pn-btn actif" id="cs-ajouter">+ Ajouter</span><span class="pn-btn" id="cs-vider">Retirer les achetés</span></div>
+    <div id="cs-liste"></div>
+    <div id="cs-msg" class="pn-msg">Touchez un article pour le cocher.</div>
+    <div id="cs-fermer" class="pn-fermer">Fermer</div>
   </div>
 </div>
 
@@ -190,7 +216,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.2";
+  var VERSION_PAGE = "4.3";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -419,7 +445,7 @@
     texte("hijri", JOURS_AR[now.getDay()] + " " + hj.jour + " " + MOIS_HIJRI[hj.mois - 1] + " " + hj.annee + " هـ");
 
     var nuit = (h >= CONFIG.nuitDebut || h < CONFIG.nuitFin);
-    var cls = nuit ? "nuit" : "";
+    var cls = (nuit ? "nuit" : "") + (window.navigator.standalone ? " standalone" : "");
     if (document.body.className !== cls) { document.body.className = cls; }
   }
 
@@ -440,7 +466,7 @@
     var cw = data.current_weather;
     var info = infoMeteo(cw.weathercode);
     texte("meteo-actuel", info.ic + " " + Math.round(cw.temperature) + "°");
-    texte("meteo-desc", info.txt + " · " + ville().nom);
+    texte("meteo-desc", info.txt);
     var prev = $("previsions");
     prev.innerHTML = "";
     var d = data.daily;
@@ -497,7 +523,7 @@
     if (n) { zone.appendChild(liste); }
     else {
       var vide = document.createElement("div"); vide.className = "vide";
-      vide.textContent = "Touchez ici pour écrire un rappel (séparez plusieurs rappels par un point-virgule ;)";
+      vide.textContent = "Touchez pour écrire un rappel (plusieurs rappels : séparez-les par ;)";
       zone.appendChild(vide);
     }
   }
@@ -572,24 +598,28 @@
     if (b.className !== classe) { b.className = classe; }
   }
   function etatBouton() {
-    if (adhanActif) { majBouton("Adhan activé ✓ (touchez pour couper)", "actif"); }
-    else { majBouton("Touchez ici pour activer l'adhan", "alerte"); }
+    if (adhanActif) { majBouton("Adhan activé \u2713", "actif"); }
+    else { majBouton("Activer l'adhan", "alerte"); }
   }
 
   function jouer(fichier, secours) {
     fichierEnCours = fichier;
     audio.onerror = function () {
       if (secours && fichierEnCours !== secours) { jouer(secours, null); }
-      else { majBouton("Fichier " + fichier + " introuvable", "alerte"); }
+      else {
+        majBouton("Fichier " + fichier + " absent du site", "alerte");
+        if (testEnCours) { testEnCours = false; $("bandeau").style.display = "none"; }
+      }
     };
     audio.src = fichier;
     try { audio.currentTime = 0; } catch (e) { /* pas encore chargé */ }
     var p = audio.play();
     if (p && p.then) { p.then(null, function () { /* lecture refusée */ }); }
   }
+  var testEnCours = false;
   function arreterAdhan() {
     try { audio.pause(); } catch (e) { /* rien */ }
-    finBandeau = 0;
+    finBandeau = 0; testEnCours = false;
     $("bandeau").style.display = "none";
   }
 
@@ -602,6 +632,17 @@
     setTimeout(function () { if (!finBandeau) { try { audio.pause(); } catch (e) { /* rien */ } } }, 3000);
   });
   $("bandeau").addEventListener("click", arreterAdhan);
+  audio.addEventListener("ended", function () { if (testEnCours) { arreterAdhan(); } });
+
+  // Bouton « Tester » : joue l'adhan en entier avec le bandeau, sans attendre l'heure de la prière.
+  $("adhan-test").addEventListener("click", function () {
+    if (!adhanActif) { adhanActif = true; etatBouton(); }
+    testEnCours = true;
+    $("bandeau-ar").textContent = "اختبار الأذان";
+    $("bandeau-fr").textContent = "Test de l'adhan · touchez pour arrêter";
+    $("bandeau").style.display = "block";
+    jouer(CONFIG.adhanFichier, null);
+  });
 
   function verifierAdhan(now) {
     if (finBandeau && now.getTime() > finBandeau) { $("bandeau").style.display = "none"; finBandeau = 0; }
@@ -615,6 +656,8 @@
       if (minuteNow === minutePriere && !dejaJoue[cle]) {
         dejaJoue[cle] = true;
         $("bandeau-ar").textContent = "حان الآن موعد صلاة " + p.ar;
+        $("bandeau-fr").textContent = "Touchez pour arrêter l'adhan";
+        testEnCours = false;
         $("bandeau").style.display = "block";
         finBandeau = now.getTime() + CONFIG.bandeauMinutes * 60000;
         if (adhanActif) {
@@ -764,6 +807,7 @@
     var v = ville();
     appelRelais({ quoi: "etat", lat: v.lat, lng: v.lng }, function (data) {
       if (data && data.meteo && data.meteo.current_weather && data.meteo.daily) { try { afficherMeteo(data.meteo); } catch (e) { /* météo ignorée */ } }
+      if (data && data.courses) { afficherCourses(data.courses); }
       if (data && data.ok) { afficherMaison(data); }
       else if (!$("maison-contenu").firstChild || $("maison-contenu").firstChild.className === "vide") { messageMaison("Maison connectée indisponible pour le moment"); }
     });
@@ -804,9 +848,7 @@
     if (!url || url.indexOf("https://script.google.com/") !== 0) { texte("pn-msg", "Relais non configuré"); return; }
     var pin = lirePin(); if (!pin) { return; }
     envoiEnCours = true; texte("pn-msg", "Envoi de la commande…");
-    var val = String(valeur), ts = String(Math.floor(new Date().getTime() / 1000)), nonce = nonceAleatoire();
-    var sig = hmacSha256Hex(pin, action + "|" + val + "|" + ts + "|" + nonce);
-    appelRelais({ quoi: "cmd", action: action, valeur: val, ts: ts, nonce: nonce, sig: sig }, function (rep) {
+    demandeSignee(pin, { quoi: "cmd", action: action }, action, String(valeur), function (rep) {
       envoiEnCours = false;
       if (rep && rep.ok) {
         texte("pn-msg", "Commande envoyée \u2713");
@@ -842,6 +884,90 @@
     }
   })();
   $("pn-fermer").addEventListener("click", fermerPanneau);
+
+  /* Demande signée avec le PIN (commandes et liste de courses) : le PIN ne quitte jamais l'appareil. */
+  function demandeSignee(pin, params, actionSignee, valeur, rappel) {
+    var ts = String(Math.floor(new Date().getTime() / 1000)), nonce = nonceAleatoire();
+    params.valeur = valeur; params.ts = ts; params.nonce = nonce;
+    params.sig = hmacSha256Hex(pin, actionSignee + "|" + valeur + "|" + ts + "|" + nonce);
+    appelRelais(params, function (rep) {
+      if (rep && rep.pinFaux) { try { window.localStorage.removeItem("tableau_pin"); } catch (e) { /* rien */ } }
+      rappel(rep);
+    });
+  }
+
+  /* ================= LISTE DE COURSES (partagée via le relais) ================= */
+  var coursesListe = [], coursesOuvert = false, coursesEnvoi = false;
+
+  function afficherCourses(liste) {
+    if (!(liste instanceof Array)) { return; }
+    coursesListe = liste;
+    var zone = $("courses-contenu"); zone.innerHTML = "";
+    var restants = [];
+    for (var i = 0; i < liste.length; i++) { if (!liste[i].f) { restants.push(liste[i]); } }
+    texte("courses-nb", restants.length ? String(restants.length) : "");
+    if (!restants.length) {
+      var v = document.createElement("div"); v.className = "vide"; v.textContent = "Liste vide · touchez pour ajouter un article"; zone.appendChild(v);
+    } else {
+      var ul = document.createElement("ul");
+      for (var j = 0; j < restants.length && j < 6; j++) {
+        var li = document.createElement("li"); li.textContent = String(restants[j].t).substring(0, 40); ul.appendChild(li);
+      }
+      zone.appendChild(ul);
+      if (restants.length > 6) { var plus = document.createElement("div"); plus.className = "indice"; plus.textContent = "+ " + (restants.length - 6) + " autres…"; zone.appendChild(plus); }
+    }
+    if (coursesOuvert) { dessinerPanneauCourses(); }
+  }
+
+  function dessinerPanneauCourses() {
+    var zone = $("cs-liste"); zone.innerHTML = "";
+    if (!coursesListe.length) {
+      var v = document.createElement("div"); v.className = "vide"; v.style.textAlign = "center"; v.textContent = "La liste est vide."; zone.appendChild(v); return;
+    }
+    for (var i = 0; i < coursesListe.length; i++) {
+      (function (art) {
+        var d = document.createElement("div");
+        d.className = "cs-item" + (art.f ? " fait" : "");
+        d.textContent = String(art.t).substring(0, 40);
+        d.addEventListener("click", function () {
+          art.f = !art.f; dessinerPanneauCourses();
+          operationCourses("coche", art.id);
+        });
+        zone.appendChild(d);
+      })(coursesListe[i]);
+    }
+  }
+
+  function operationCourses(op, valeur) {
+    if (coursesEnvoi) { texte("cs-msg", "Patientez…"); return; }
+    var pin = lirePin(); if (!pin) { texte("cs-msg", "PIN nécessaire pour modifier la liste"); return; }
+    coursesEnvoi = true; texte("cs-msg", "Enregistrement…");
+    demandeSignee(pin, { quoi: "courses", op: op }, "courses-" + op, String(valeur), function (rep) {
+      coursesEnvoi = false;
+      if (rep && rep.ok) { texte("cs-msg", "Enregistré \u2713"); afficherCourses(rep.courses || []); }
+      else { texte("cs-msg", rep && rep.erreur ? String(rep.erreur).substring(0, 120) : "Pas de réponse du relais, réessayez"); chargerMaison(); }
+    });
+  }
+
+  $("courses").addEventListener("click", function () {
+    if (!CONFIG.relaisMaison) { return; }
+    coursesOuvert = true; texte("cs-msg", "Touchez un article pour le cocher."); dessinerPanneauCourses(); $("cs-panneau").style.display = "block";
+  });
+  $("cs-fermer").addEventListener("click", function () { coursesOuvert = false; $("cs-panneau").style.display = "none"; });
+  $("cs-ajouter").addEventListener("click", function () {
+    var t = window.prompt("Article à ajouter (ex. : pain, lait, حليب) :", "");
+    if (t === null) { return; }
+    t = String(t).replace(/^\s+|\s+$/g, "").substring(0, 40);
+    if (!t) { return; }
+    operationCourses("ajout", t);
+  });
+  $("cs-vider").addEventListener("click", function () { operationCourses("vider", "achetes"); });
+
+  /* ================= ASTUCE PLEIN ÉCRAN ================= */
+  if (!window.navigator.standalone && /iPad|iPhone|iPod/.test(window.navigator.userAgent) && !lireStockage("tableau_astuce_masquee")) {
+    $("astuce").style.display = "block";
+  }
+  $("astuce").addEventListener("click", function () { $("astuce").style.display = "none"; ecrireStockage("tableau_astuce_masquee", "1"); });
 
   /* ================= MISE À JOUR AUTOMATIQUE =================
      Toutes les 30 minutes, la page lit version.txt (sans cache). Si une nouvelle version est en ligne,
