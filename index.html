@@ -221,7 +221,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.5";
+  var VERSION_PAGE = "4.6";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -239,7 +239,8 @@
     meteo: true,
     // Adhan : fichiers audio à placer à côté de index.html.
     // adhan_fajr.mp3 est facultatif : s'il manque, adhan.mp3 est utilisé pour le Fajr.
-    adhanFichier: "adhan.mp3",
+    adhanFichier: "adhan.m4a",        // format AAC natif d'Apple (lu par iOS 9)
+    adhanSecours: "adhan.mp3",        // utilisé si le .m4a ne passe pas
     adhanFajrFichier: "adhan_fajr.mp3",
     adhanPrieres: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
     bandeauMinutes: 10,   // durée d'affichage du bandeau « c'est l'heure de la prière »
@@ -635,7 +636,7 @@
     adhanActif = true;
     etatBouton();
     // Ce premier toucher « débloque » le son : on joue 3 secondes d'essai.
-    jouer(CONFIG.adhanFichier, null);
+    jouer(CONFIG.adhanFichier, CONFIG.adhanSecours);
     setTimeout(function () { if (!finBandeau) { try { audio.pause(); } catch (e) { /* rien */ } } }, 3000);
   });
   $("bandeau").addEventListener("click", arreterAdhan);
@@ -643,7 +644,10 @@
   audio.addEventListener("playing", function () { texte("adhan-etat", "\u25B6 Son en cours de lecture"); });
   audio.addEventListener("waiting", function () { texte("adhan-etat", "Chargement du son…"); });
   audio.addEventListener("pause", function () { if (!audio.ended) { texte("adhan-etat", ""); } });
-  audio.addEventListener("error", function () { var c = audio.error ? audio.error.code : "?"; texte("adhan-etat", "Erreur de lecture (code " + c + ")"); });
+  audio.addEventListener("error", function () {
+    var c = audio.error ? audio.error.code : "?";
+    texte("adhan-etat", "Erreur de lecture (code " + c + ", fichier " + fichierEnCours + ")");
+  });
 
   // Bouton « Tester » : joue l'adhan en entier avec le bandeau, sans attendre l'heure de la prière.
   $("adhan-test").addEventListener("click", function () {
@@ -652,7 +656,7 @@
     $("bandeau-ar").textContent = "اختبار الأذان";
     $("bandeau-fr").textContent = "Test de l'adhan · touchez pour arrêter";
     $("bandeau").style.display = "block";
-    jouer(CONFIG.adhanFichier, null);
+    jouer(CONFIG.adhanFichier, CONFIG.adhanSecours);
   });
 
   function verifierAdhan(now) {
@@ -673,7 +677,7 @@
         finBandeau = now.getTime() + CONFIG.bandeauMinutes * 60000;
         if (adhanActif) {
           if (p.cle === "fajr") { jouer(CONFIG.adhanFajrFichier, CONFIG.adhanFichier); }
-          else { jouer(CONFIG.adhanFichier, null); }
+          else { jouer(CONFIG.adhanFichier, CONFIG.adhanSecours); }
         }
       }
     }
