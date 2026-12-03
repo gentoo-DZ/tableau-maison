@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maison">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.open-meteo.com http://api.open-meteo.com">
+<title>Tableau de la maison</title>
+<!--
+  Tableau d'affichage de la maison — conçu pour iPad mini 1 (iOS 9.3.6, Safari 9).
+  JavaScript ES5 uniquement, aucune bibliothèque externe, aucune donnée personnelle.
+  Les réglages se trouvent dans l'objet CONFIG ci-dessous.
+-->
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: #0b1220; color: #e8edf5;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+    overflow: hidden;
+    -webkit-transition: opacity 2s; transition: opacity 2s;
+  }
+  body.nuit #page { opacity: 0.45; }
+  #page {
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: row; flex-direction: row;
+    height: 100%; box-sizing: border-box; padding: 2.5vh 2.5vw;
+  }
+  #gauche {
+    -webkit-flex: 3; flex: 3;
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    padding-right: 2.5vw;
+  }
+  #droite {
+    -webkit-flex: 2; flex: 2;
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+  }
+  .carte { background: #141d2e; border-radius: 14px; padding: 2vh 2vw; box-sizing: border-box; }
+
+  #salut { font-size: 2.6vw; color: #8fa3bf; }
+  #heure { font-size: 12.5vw; font-weight: 200; line-height: 1; letter-spacing: -0.02em; margin: 0.5vh 0; }
+  #heure .sec { font-size: 4vw; color: #8fa3bf; margin-left: 0.6vw; }
+  #date { font-size: 3.2vw; font-weight: 300; }
+  #hijri { font-size: 3vw; color: #e3b766; direction: rtl; text-align: left; margin-top: 0.8vh; unicode-bidi: plaintext; }
+
+  #message { margin-top: 2vh; direction: rtl; text-align: right; border-right: 4px solid #e3b766; }
+  #message-texte { font-size: 2.8vw; line-height: 1.5; }
+  #message-source { font-size: 1.7vw; color: #8fa3bf; margin-top: 0.6vh; }
+  #adhan-btn { margin-top: 1.2vh; text-align: center; font-size: 1.9vw; padding: 1.3vh 1vw; border-radius: 10px; background: #22304a; color: #e8edf5; }
+  #adhan-btn.actif { background: #173826; color: #9fe0b5; }
+  #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 500; }
+  #bandeau { position: fixed; top: 0; left: 0; right: 0; display: none; z-index: 10; background: #e3b766; color: #0b1220; text-align: center; padding: 3vh 2vw; }
+  #bandeau .ar { font-size: 4.5vw; font-weight: 500; direction: rtl; }
+  #bandeau .fr { font-size: 2vw; margin-top: 0.8vh; }
+  #meteo { margin-top: 1.5vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #meteo-actuel { font-size: 6vw; font-weight: 200; margin-right: 2vw; white-space: nowrap; }
+  #meteo-desc { font-size: 2.2vw; color: #8fa3bf; }
+  #previsions { display: -webkit-flex; display: flex; margin-left: auto; }
+  .jour { text-align: center; margin-left: 2.2vw; font-size: 1.9vw; color: #b9c6d8; }
+  .jour .ic { font-size: 3vw; display: block; }
+
+  #notes { margin-top: 2.5vh; -webkit-flex: 1; flex: 1; overflow: hidden; }
+  #notes h2, #prieres h2 { margin: 0 0 1vh 0; font-size: 1.9vw; font-weight: 500; color: #8fa3bf; text-transform: uppercase; letter-spacing: 0.08em; }
+  #notes ul { margin: 0; padding-left: 2.4vw; font-size: 2.4vw; line-height: 1.45; }
+  #notes .vide { font-size: 1.9vw; color: #5d6f88; }
+
+  #ville { font-size: 2vw; color: #8fa3bf; margin-bottom: 1.2vh; text-align: right; }
+  #ville b { color: #e8edf5; font-weight: 500; }
+  #prieres { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .priere {
+    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    -webkit-flex: 1; flex: 1;
+    border-bottom: 1px solid #22304a; padding: 0 0.6vw; font-size: 2.6vw;
+  }
+  .priere:last-child { border-bottom: none; }
+  .priere .fr { width: 32%; }
+  .priere .ar { width: 30%; text-align: center; color: #8fa3bf; font-size: 2.6vw; }
+  .priere .h { margin-left: auto; font-weight: 300; font-size: 3.4vw; }
+  .priere.passee { color: #5d6f88; }
+  .priere.passee .ar { color: #4a5a72; }
+  .priere.chourouk { font-size: 2.1vw; }
+  .priere.chourouk .h { font-size: 2.6vw; }
+  .priere.prochaine { background: #e3b766; color: #0b1220; border-radius: 10px; border-bottom-color: transparent; }
+  .priere.prochaine .ar { color: #0b1220; }
+  #compte { margin-top: 1.5vh; text-align: center; font-size: 2.3vw; color: #e3b766; }
+
+  @media (orientation: portrait) {
+    #page { -webkit-flex-direction: column; flex-direction: column; }
+    #gauche { padding-right: 0; -webkit-flex: none; flex: none; }
+    #droite { margin-top: 2vh; }
+    #heure { font-size: 22vw; }
+    #salut, #date { font-size: 4.2vw; }
+    #hijri { font-size: 4vw; }
+    #meteo-actuel { font-size: 9vw; }
+    #meteo-desc { font-size: 3vw; }
+    .jour { font-size: 2.8vw; } .jour .ic { font-size: 4.5vw; }
+    #notes { -webkit-flex: none; flex: none; max-height: 18vh; }
+    #notes h2, #prieres h2, #ville { font-size: 2.8vw; }
+    #notes ul { font-size: 3.4vw; padding-left: 4vw; }
+    .priere { font-size: 3.8vw; } .priere .ar { font-size: 3.8vw; } .priere .h { font-size: 4.8vw; }
+    .priere.chourouk { font-size: 3vw; } .priere.chourouk .h { font-size: 3.8vw; }
+    #compte { font-size: 3.4vw; }
+    #message-texte { font-size: 4vw; } #message-source { font-size: 2.6vw; }
+    #adhan-btn { font-size: 3vw; }
+    #bandeau .ar { font-size: 6.5vw; } #bandeau .fr { font-size: 3vw; }
+  }
+</style>
+</head>
+<body>
+<div id="page">
+  <div id="gauche">
+    <div id="salut"></div>
+    <div id="heure"></div>
+    <div id="date"></div>
+    <div id="hijri"></div>
+    <div id="meteo">
+      <div id="meteo-actuel"></div>
+      <div id="meteo-desc"></div>
+      <div id="previsions"></div>
+    </div>
+    <div id="message" class="carte">
+      <div id="message-texte"></div>
+      <div id="message-source"></div>
+    </div>
+    <div id="notes" class="carte">
+      <h2>Rappels de la maison</h2>
+      <div id="notes-contenu"></div>
+    </div>
+  </div>
+  <div id="droite">
+    <div id="ville"></div>
+    <div id="prieres" class="carte">
+      <h2>Horaires de prière</h2>
+    </div>
+    <div id="compte"></div>
+    <div id="adhan-btn"></div>
+  </div>
+</div>
+<div id="bandeau"><div class="ar" id="bandeau-ar"></div><div class="fr">Touchez pour arrêter l'adhan</div></div>
+<audio id="adhan" preload="none"></audio>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= RÉGLAGES ================= */
+  var CONFIG = {
+    // Touchez le nom de la ville sur l'écran pour passer d'une ville à l'autre.
+    villes: [
+      { nom: "Tlemcen", lat: 34.8783, lng: -1.3150 },
+      { nom: "Maghnia", lat: 34.8461, lng: -1.7306 }
+    ],
+    fuseau: 1,            // Algérie : UTC+1, pas d'heure d'été
+    angleFajr: 18,        // méthode du ministère algérien des Affaires religieuses
+    angleIsha: 17,
+    // Minutes ajoutées à chaque horaire calculé (à ajuster une fois en comparant au calendrier officiel)
+    ajustements: { fajr: 0, chourouk: 0, dhuhr: 2, asr: 0, maghrib: 3, isha: 0 },
+    hijriAjustement: 0,   // -1, 0 ou +1 jour selon l'annonce officielle du mois
+    meteo: true,
+    // Adhan : fichiers audio à placer à côté de index.html.
+    // adhan_fajr.mp3 est facultatif : s'il manque, adhan.mp3 est utilisé pour le Fajr.
+    adhanFichier: "adhan.mp3",
+    adhanFajrFichier: "adhan_fajr.mp3",
+    adhanPrieres: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+    bandeauMinutes: 10,   // durée d'affichage du bandeau « c'est l'heure de la prière »
+    nuitDebut: 22,        // l'écran s'assombrit de 22 h à 6 h
+    nuitFin: 6
+  };
+
+  /* ================= OUTILS ================= */
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function texte(id, valeur) { var el = $(id); if (el.textContent !== valeur) { el.textContent = valeur; } }
+  function lireStockage(cle) { try { return window.localStorage.getItem(cle); } catch (e) { return null; } }
+  function ecrireStockage(cle, val) { try { window.localStorage.setItem(cle, val); } catch (e) { /* stockage indisponible */ } }
+
+  var JOURS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  var JOURS_COURTS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
+  var MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  var JOURS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var MOIS_HIJRI = ["محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
+
+  /* ================= VILLE ================= */
+  var indexVille = parseInt(lireStockage("tableau_ville"), 10);
+  if (isNaN(indexVille) || indexVille < 0 || indexVille >= CONFIG.villes.length) { indexVille = 0; }
+  function ville() { return CONFIG.villes[indexVille]; }
+
+  /* ================= CALENDRIER HÉGIRIEN (algorithme tabulaire) ================= */
+  function versHijri(date) {
+    var d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + CONFIG.hijriAjustement);
+    var jour = d.getDate(), m = d.getMonth() + 1, a = d.getFullYear();
+    if (m < 3) { a -= 1; m += 12; }
+    var s = Math.floor(a / 100);
+    var b = 2 - s + Math.floor(s / 4);
+    var jd = Math.floor(365.25 * (a + 4716)) + Math.floor(30.6001 * (m + 1)) + jour + b - 1524;
+    var anneeIsl = 10631 / 30, epoque = 1948084, decal = 8.01 / 60;
+    var z = jd - epoque;
+    var cycle = Math.floor(z / 10631);
+    z = z - 10631 * cycle;
+    var j = Math.floor((z - decal) / anneeIsl);
+    var an = 30 * cycle + j;
+    z = z - Math.floor(j * anneeIsl + decal);
+    var mois = Math.floor((z + 28.5001) / 29.5);
+    if (mois === 13) { mois = 12; }
+    var jr = z - Math.floor(29.5001 * mois - 29);
+    return { jour: jr, mois: mois, annee: an };
+  }
+
+  /* ================= HORAIRES DE PRIÈRE (méthode PrayTimes) ================= */
+  function rad(d) { return d * Math.PI / 180; }
+  function deg(r) { return r * 180 / Math.PI; }
+  function dsin(d) { return Math.sin(rad(d)); }
+  function dcos(d) { return Math.cos(rad(d)); }
+  function dtan(d) { return Math.tan(rad(d)); }
+  function darcsin(x) { return deg(Math.asin(x)); }
+  function darccos(x) { return deg(Math.acos(x)); }
+  function darctan2(y, x) { return deg(Math.atan2(y, x)); }
+  function darccot(x) { return deg(Math.atan(1 / x)); }
+  function fixe(a, b) { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; }
+
+  function julien(a, m, j) {
+    if (m <= 2) { a -= 1; m += 12; }
+    var s = Math.floor(a / 100);
+    var b = 2 - s + Math.floor(s / 4);
+    return Math.floor(365.25 * (a + 4716)) + Math.floor(30.6001 * (m + 1)) + j + b - 1524.5;
+  }
+
+  function positionSoleil(jd) {
+    var D = jd - 2451545.0;
+    var g = fixe(357.529 + 0.98560028 * D, 360);
+    var q = fixe(280.459 + 0.98564736 * D, 360);
+    var L = fixe(q + 1.915 * dsin(g) + 0.020 * dsin(2 * g), 360);
+    var e = 23.439 - 0.00000036 * D;
+    var RA = darctan2(dcos(e) * dsin(L), dcos(L)) / 15;
+    return { decl: darcsin(dsin(e) * dsin(L)), eqt: q / 15 - fixe(RA, 24) };
+  }
+
+  function horairesPriere(date, lat, lng, fuseau) {
+    var jDate = julien(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
+    function midi(t) { return fixe(12 - positionSoleil(jDate + t).eqt, 24); }
+    function angleSoleil(angle, t, avant) {
+      var decl = positionSoleil(jDate + t).decl;
+      var cosH = (-dsin(angle) - dsin(decl) * dsin(lat)) / (dcos(decl) * dcos(lat));
+      cosH = Math.max(-1, Math.min(1, cosH));
+      var tt = darccos(cosH) / 15;
+      return midi(t) + (avant ? -tt : tt);
+    }
+    function asr(facteur, t) {
+      var decl = positionSoleil(jDate + t).decl;
+      return angleSoleil(-darccot(facteur + dtan(Math.abs(lat - decl))), t, false);
+    }
+    var t = { fajr: 5, chourouk: 6, dhuhr: 12, asr: 13, maghrib: 18, isha: 18 };
+    for (var i = 0; i < 2; i++) {
+      t = {
+        fajr: angleSoleil(CONFIG.angleFajr, t.fajr / 24, true),
+        chourouk: angleSoleil(0.833, t.chourouk / 24, true),
+        dhuhr: midi(t.dhuhr / 24),
+        asr: asr(1, t.asr / 24),
+        maghrib: angleSoleil(0.833, t.maghrib / 24, false),
+        isha: angleSoleil(CONFIG.angleIsha, t.isha / 24, false)
+      };
+    }
+    var res = {};
+    for (var k in t) {
+      if (t.hasOwnProperty(k)) {
+        res[k] = t[k] + fuseau - lng / 15 + (CONFIG.ajustements[k] || 0) / 60;
+      }
+    }
+    return res; // heures décimales
+  }
+
+  function enHeureMinute(h) {
+    var m = Math.round(h * 60);
+    return pad2(Math.floor(m / 60) % 24) + ":" + pad2(m % 60);
+  }
+
+  var PRIERES = [
+    { cle: "fajr", fr: "Fajr", ar: "الفجر" },
+    { cle: "chourouk", fr: "Chourouk", ar: "الشروق" },
+    { cle: "dhuhr", fr: "Dhohr", ar: "الظهر" },
+    { cle: "asr", fr: "Asr", ar: "العصر" },
+    { cle: "maghrib", fr: "Maghrib", ar: "المغرب" },
+    { cle: "isha", fr: "Icha", ar: "العشاء" }
+  ];
+
+  var lignes = {};
+  (function construirePrieres() {
+    var conteneur = $("prieres");
+    for (var i = 0; i < PRIERES.length; i++) {
+      var p = PRIERES[i];
+      var ligne = document.createElement("div");
+      ligne.className = "priere" + (p.cle === "chourouk" ? " chourouk" : "");
+      var fr = document.createElement("span"); fr.className = "fr"; fr.textContent = p.fr;
+      var ar = document.createElement("span"); ar.className = "ar"; ar.textContent = p.ar;
+      var h = document.createElement("span"); h.className = "h";
+      ligne.appendChild(fr); ligne.appendChild(ar); ligne.appendChild(h);
+      conteneur.appendChild(ligne);
+      lignes[p.cle] = { ligne: ligne, heure: h };
+    }
+  })();
+
+  var cacheJour = "", horairesJour = null, horairesDemain = null;
+
+  function majPrieres(now) {
+    var cle = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + "-" + indexVille;
+    var v = ville();
+    if (cle !== cacheJour) {
+      cacheJour = cle;
+      horairesJour = horairesPriere(now, v.lat, v.lng, CONFIG.fuseau);
+      var demain = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      horairesDemain = horairesPriere(demain, v.lat, v.lng, CONFIG.fuseau);
+      for (var i = 0; i < PRIERES.length; i++) {
+        lignes[PRIERES[i].cle].heure.textContent = enHeureMinute(horairesJour[PRIERES[i].cle]);
+      }
+      $("ville").innerHTML = "";
+      $("ville").appendChild(document.createTextNode("Ville : "));
+      var b = document.createElement("b"); b.textContent = v.nom; $("ville").appendChild(b);
+    }
+    var maintenant = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    var prochaine = null, heureProchaine = 0;
+    for (var j = 0; j < PRIERES.length; j++) {
+      var p = PRIERES[j];
+      if (p.cle === "chourouk") { continue; }
+      if (prochaine === null && horairesJour[p.cle] > maintenant) { prochaine = p; heureProchaine = horairesJour[p.cle]; }
+    }
+    if (prochaine === null) { prochaine = PRIERES[0]; heureProchaine = horairesDemain.fajr + 24; }
+    for (var k = 0; k < PRIERES.length; k++) {
+      var c = PRIERES[k].cle;
+      var classe = "priere" + (c === "chourouk" ? " chourouk" : "");
+      if (PRIERES[k] === prochaine) { classe += " prochaine"; }
+      else if (horairesJour[c] <= maintenant && heureProchaine < 24) { classe += " passee"; }
+      else if (heureProchaine >= 24) { classe += " passee"; }
+      if (lignes[c].ligne.className !== classe) { lignes[c].ligne.className = classe; }
+    }
+    var reste = Math.max(0, Math.round((heureProchaine - maintenant) * 60));
+    var txt = prochaine.fr + " dans " + (reste >= 60 ? Math.floor(reste / 60) + " h " + pad2(reste % 60) + " min" : reste + " min");
+    texte("compte", txt);
+  }
+
+  $("ville").addEventListener("click", function () {
+    indexVille = (indexVille + 1) % CONFIG.villes.length;
+    ecrireStockage("tableau_ville", String(indexVille));
+    cacheJour = "";
+    majTout();
+    chargerMeteo();
+  });
+
+  /* ================= HORLOGE ET DATES ================= */
+  function majHorloge(now) {
+    var h = now.getHours();
+    var el = $("heure");
+    var hm = pad2(h) + ":" + pad2(now.getMinutes());
+    if (el.getAttribute("data-hm") !== hm) {
+      el.setAttribute("data-hm", hm);
+      el.innerHTML = "";
+      el.appendChild(document.createTextNode(hm));
+      var s = document.createElement("span"); s.className = "sec"; s.id = "sec";
+      el.appendChild(s);
+    }
+    $("sec").textContent = pad2(now.getSeconds());
+
+    var salut = (h >= 5 && h < 12) ? "Bonjour · صباح الخير" : (h >= 12 && h < 18) ? "Bon après-midi · طاب يومكم" : "Bonsoir · مساء الخير";
+    texte("salut", salut);
+    texte("date", JOURS_FR[now.getDay()] + " " + now.getDate() + " " + MOIS_FR[now.getMonth()] + " " + now.getFullYear());
+    var hj = versHijri(now);
+    texte("hijri", JOURS_AR[now.getDay()] + " " + hj.jour + " " + MOIS_HIJRI[hj.mois - 1] + " " + hj.annee + " هـ");
+
+    var nuit = (h >= CONFIG.nuitDebut || h < CONFIG.nuitFin);
+    var cls = nuit ? "nuit" : "";
+    if (document.body.className !== cls) { document.body.className = cls; }
+  }
+
+  /* ================= MÉTÉO (Open-Meteo, sans clé) ================= */
+  function infoMeteo(code) {
+    if (code === 0 || code === 1) { return { ic: "☀️", txt: "Ensoleillé" }; }
+    if (code === 2) { return { ic: "⛅️", txt: "Partiellement nuageux" }; }
+    if (code === 3) { return { ic: "☁️", txt: "Couvert" }; }
+    if (code === 45 || code === 48) { return { ic: "☁️", txt: "Brouillard" }; }
+    if (code >= 51 && code <= 57) { return { ic: "☂️", txt: "Bruine" }; }
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) { return { ic: "☔️", txt: "Pluie" }; }
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) { return { ic: "❄️", txt: "Neige" }; }
+    if (code >= 95) { return { ic: "⚡️", txt: "Orage" }; }
+    return { ic: "", txt: "" };
+  }
+
+  function afficherMeteo(data) {
+    var cw = data.current_weather;
+    var info = infoMeteo(cw.weathercode);
+    texte("meteo-actuel", info.ic + " " + Math.round(cw.temperature) + "°");
+    texte("meteo-desc", info.txt + " · " + ville().nom);
+    var prev = $("previsions");
+    prev.innerHTML = "";
+    var d = data.daily;
+    for (var i = 0; i < d.time.length && i < 3; i++) {
+      var p = String(d.time[i]).split("-");
+      var jour = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+      var bloc = document.createElement("div"); bloc.className = "jour";
+      var nom = document.createElement("span");
+      nom.textContent = i === 0 ? "Auj." : (i === 1 ? "Demain" : JOURS_COURTS[jour.getDay()]);
+      var ic = document.createElement("span"); ic.className = "ic"; ic.textContent = infoMeteo(d.weathercode[i]).ic;
+      var t = document.createElement("span");
+      t.textContent = Math.round(d.temperature_2m_max[i]) + "° / " + Math.round(d.temperature_2m_min[i]) + "°";
+      bloc.appendChild(nom); bloc.appendChild(ic); bloc.appendChild(t);
+      prev.appendChild(bloc);
+    }
+  }
+
+  function chargerMeteo() {
+    if (!CONFIG.meteo) { $("meteo").style.display = "none"; return; }
+    var v = ville();
+    var proto = window.location.protocol === "http:" ? "http:" : "https:";
+    var url = proto + "//api.open-meteo.com/v1/forecast?latitude=" + v.lat + "&longitude=" + v.lng +
+      "&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Africa%2FAlgiers&forecast_days=3";
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", url, true);
+    xhr.timeout = 15000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      var ok = false;
+      if (xhr.status === 200) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          if (data && data.current_weather && data.daily) { afficherMeteo(data); ok = true; }
+        } catch (e) { ok = false; }
+      }
+      if (!ok && !$("meteo-actuel").textContent) { texte("meteo-desc", "Météo indisponible pour le moment"); }
+    };
+    try { xhr.send(); } catch (e) { texte("meteo-desc", "Météo indisponible pour le moment"); }
+  }
+
+  /* ================= RAPPELS (touchez le cadre pour modifier) ================= */
+  var MAX_NOTES = 300;
+  function afficherNotes() {
+    var zone = $("notes-contenu");
+    zone.innerHTML = "";
+    var brut = lireStockage("tableau_notes") || "";
+    var items = brut.split(";");
+    var liste = document.createElement("ul"), n = 0;
+    for (var i = 0; i < items.length; i++) {
+      var t = items[i].replace(/^\s+|\s+$/g, "");
+      if (t) { var li = document.createElement("li"); li.textContent = t; liste.appendChild(li); n++; }
+    }
+    if (n) { zone.appendChild(liste); }
+    else {
+      var vide = document.createElement("div"); vide.className = "vide";
+      vide.textContent = "Touchez ici pour écrire un rappel (séparez plusieurs rappels par un point-virgule ;)";
+      zone.appendChild(vide);
+    }
+  }
+  $("notes").addEventListener("click", function () {
+    var actuel = lireStockage("tableau_notes") || "";
+    var nouveau = window.prompt("Rappels (séparés par ;) — laissez vide pour tout effacer :", actuel);
+    if (nouveau === null) { return; }
+    ecrireStockage("tableau_notes", String(nouveau).substring(0, MAX_NOTES));
+    afficherNotes();
+  });
+
+  /* ================= MESSAGE DU JOUR (change chaque jour) ================= */
+  var MESSAGES = [
+    { t: "﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا﴾", s: "سورة الشرح، الآية 5" },
+    { t: "صباح الخير يا أهل الدار، ابدؤوا يومكم بابتسامة وبسم الله.", s: "" },
+    { t: "«الكلمة الطيبة صدقة»", s: "متفق عليه" },
+    { t: "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾", s: "سورة طه، الآية 114" },
+    { t: "كل يوم جديد فرصة جديدة لتكون أفضل من الأمس.", s: "" },
+    { t: "«تبسمك في وجه أخيك لك صدقة»", s: "رواه الترمذي" },
+    { t: "يا بطل، تعلّم اليوم شيئا جديدا ولو كان صغيرا.", s: "" },
+    { t: "﴿إِنَّ اللَّهَ مَعَ الصَّابِرِينَ﴾", s: "سورة البقرة، الآية 153" },
+    { t: "«أحب الأعمال إلى الله أدومها وإن قلّ»", s: "متفق عليه" },
+    { t: "النجاح خطوات صغيرة نكررها كل يوم.", s: "" },
+    { t: "﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾", s: "سورة الرعد، الآية 28" },
+    { t: "«اللهم بارك لأمتي في بكورها»", s: "رواه أبو داود والترمذي" },
+    { t: "ابدأ بالأهم، وأتقن ما تعمل، والله يبارك في وقتك.", s: "" },
+    { t: "﴿لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا﴾", s: "سورة البقرة، الآية 286" },
+    { t: "«خيركم خيركم لأهله»", s: "رواه الترمذي" },
+    { t: "بيت فيه محبة وتعاون، بيت فيه بركة.", s: "" },
+    { t: "﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ﴾", s: "سورة الطلاق، الآية 3" },
+    { t: "«احرص على ما ينفعك، واستعن بالله ولا تعجز»", s: "رواه مسلم" },
+    { t: "لا تؤجل عمل اليوم إلى الغد، وابدأ الآن.", s: "" },
+    { t: "﴿لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ﴾", s: "سورة إبراهيم، الآية 7" },
+    { t: "«من سلك طريقا يلتمس فيه علما سهّل الله له به طريقا إلى الجنة»", s: "رواه مسلم" },
+    { t: "القراءة غذاء العقل، اقرأ ولو صفحة واحدة اليوم.", s: "" },
+    { t: "﴿وَقُولُوا لِلنَّاسِ حُسْنًا﴾", s: "سورة البقرة، الآية 83" },
+    { t: "«يسّروا ولا تعسّروا، وبشّروا ولا تنفّروا»", s: "متفق عليه" },
+    { t: "الصبر مفتاح الفرج، وكل صعب يهون بالعزيمة.", s: "" },
+    { t: "﴿رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي﴾", s: "سورة طه، الآيتان 25-26" },
+    { t: "«إن الله يحب إذا عمل أحدكم عملا أن يتقنه»", s: "رواه البيهقي" },
+    { t: "ساعد غيرك اليوم، فالخير يعود على صاحبه.", s: "" },
+    { t: "﴿وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ﴾", s: "سورة يوسف، الآية 87" },
+    { t: "رضا الوالدين باب من أبواب التوفيق.", s: "" },
+    { t: "﴿فَاذْكُرُونِي أَذْكُرْكُمْ﴾", s: "سورة البقرة، الآية 152" },
+    { t: "الخطأ ليس فشلا، بل درس يجعلك أقوى.", s: "" },
+    { t: "﴿إِنَّ رَحْمَتَ اللَّهِ قَرِيبٌ مِّنَ الْمُحْسِنِينَ﴾", s: "سورة الأعراف، الآية 56" },
+    { t: "نظّم وقتك اليوم: صلاة، عمل، عائلة، وراحة.", s: "" },
+    { t: "﴿وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ﴾", s: "سورة الضحى، الآية 5" },
+    { t: "كن متفائلا، فالخير قادم بإذن الله.", s: "" },
+    { t: "﴿وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾", s: "سورة هود، الآية 115" },
+    { t: "اجعل لسانك رطبا بذكر الله، ويومك مليئا بالأمل.", s: "" },
+    { t: "العلم نور، والاجتهاد طريق النجاح.", s: "" },
+    { t: "يوم سعيد لكل من في هذا البيت، دمتم بخير وعافية.", s: "" }
+  ];
+  function majMessage(now) {
+    var numeroJour = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime() / 86400000);
+    var m = MESSAGES[numeroJour % MESSAGES.length];
+    texte("message-texte", m.t);
+    texte("message-source", m.s);
+    $("message-source").style.display = m.s ? "block" : "none";
+  }
+
+  /* ================= ADHAN =================
+     Sur iPad, Safari interdit de jouer un son sans un premier toucher.
+     Il faut donc toucher le bouton « Activer l'adhan » une fois après chaque ouverture de la page. */
+  var audio = $("adhan");
+  var adhanActif = false, dejaJoue = {}, finBandeau = 0, fichierEnCours = "";
+
+  function majBouton(texteBouton, classe) {
+    var b = $("adhan-btn");
+    if (b.textContent !== texteBouton) { b.textContent = texteBouton; }
+    if (b.className !== classe) { b.className = classe; }
+  }
+  function etatBouton() {
+    if (adhanActif) { majBouton("Adhan activé ✓ (touchez pour couper)", "actif"); }
+    else { majBouton("Touchez ici pour activer l'adhan", "alerte"); }
+  }
+
+  function jouer(fichier, secours) {
+    fichierEnCours = fichier;
+    audio.onerror = function () {
+      if (secours && fichierEnCours !== secours) { jouer(secours, null); }
+      else { majBouton("Fichier " + fichier + " introuvable", "alerte"); }
+    };
+    audio.src = fichier;
+    try { audio.currentTime = 0; } catch (e) { /* pas encore chargé */ }
+    var p = audio.play();
+    if (p && p.then) { p.then(null, function () { /* lecture refusée */ }); }
+  }
+  function arreterAdhan() {
+    try { audio.pause(); } catch (e) { /* rien */ }
+    finBandeau = 0;
+    $("bandeau").style.display = "none";
+  }
+
+  $("adhan-btn").addEventListener("click", function () {
+    if (adhanActif) { adhanActif = false; arreterAdhan(); etatBouton(); return; }
+    adhanActif = true;
+    etatBouton();
+    // Ce premier toucher « débloque » le son : on joue 3 secondes d'essai.
+    jouer(CONFIG.adhanFichier, null);
+    setTimeout(function () { if (!finBandeau) { try { audio.pause(); } catch (e) { /* rien */ } } }, 3000);
+  });
+  $("bandeau").addEventListener("click", arreterAdhan);
+
+  function verifierAdhan(now) {
+    if (finBandeau && now.getTime() > finBandeau) { $("bandeau").style.display = "none"; finBandeau = 0; }
+    if (!horairesJour) { return; }
+    var minuteNow = now.getHours() * 60 + now.getMinutes();
+    for (var i = 0; i < PRIERES.length; i++) {
+      var p = PRIERES[i];
+      if (!CONFIG.adhanPrieres[p.cle]) { continue; }
+      var minutePriere = Math.round(horairesJour[p.cle] * 60);
+      var cle = cacheJour + "-" + p.cle;
+      if (minuteNow === minutePriere && !dejaJoue[cle]) {
+        dejaJoue[cle] = true;
+        $("bandeau-ar").textContent = "حان الآن موعد صلاة " + p.ar;
+        $("bandeau").style.display = "block";
+        finBandeau = now.getTime() + CONFIG.bandeauMinutes * 60000;
+        if (adhanActif) {
+          if (p.cle === "fajr") { jouer(CONFIG.adhanFajrFichier, CONFIG.adhanFichier); }
+          else { jouer(CONFIG.adhanFichier, null); }
+        }
+      }
+    }
+  }
+
+  /* ================= BOUCLE PRINCIPALE ================= */
+  function majTout() {
+    var now = new Date();
+    majHorloge(now);
+    majPrieres(now);
+    majMessage(now);
+    verifierAdhan(now);
+  }
+
+  etatBouton();
+  afficherNotes();
+  majTout();
+  chargerMeteo();
+  setInterval(majTout, 1000);
+  setInterval(chargerMeteo, 30 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
