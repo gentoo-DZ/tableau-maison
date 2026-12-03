@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Maison">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.open-meteo.com http://api.open-meteo.com https://script.google.com https://script.googleusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.open-meteo.com http://api.open-meteo.com https://script.google.com https://script.googleusercontent.com">
 <title>Tableau de la maison</title>
 <!--
   Tableau d'affichage de la maison — conçu pour iPad mini 1 (iOS 9.3.6, Safari 9).
@@ -188,6 +188,9 @@
 <script>
 (function () {
   "use strict";
+
+  /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
+  var VERSION_PAGE = "4.1";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -767,6 +770,26 @@
   })();
   $("pn-fermer").addEventListener("click", fermerPanneau);
 
+  /* ================= MISE À JOUR AUTOMATIQUE =================
+     Toutes les 30 minutes, la page lit version.txt (sans cache). Si une nouvelle version est en ligne,
+     elle se recharge sous une nouvelle adresse (?v=...) pour contourner le cache du vieil iPad. */
+  function verifierVersion() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "version.txt?t=" + new Date().getTime(), true);
+    xhr.timeout = 15000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status !== 200) { return; }
+      var v = String(xhr.responseText || "").replace(/^\s+|\s+$/g, "");
+      if (!/^[0-9A-Za-z._-]{1,20}$/.test(v) || v === VERSION_PAGE) { return; }
+      var deja = lireStockage("tableau_maj_tentee");
+      var maintenant = new Date().getTime();
+      if (deja && deja.split("|")[0] === v && maintenant - parseInt(deja.split("|")[1], 10) < 15 * 60000) { return; }
+      ecrireStockage("tableau_maj_tentee", v + "|" + maintenant);
+      window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(v));
+    };
+    try { xhr.send(); } catch (e) { /* hors ligne */ }
+  }
+
   /* ================= BOUCLE PRINCIPALE ================= */
   function majTout() {
     var now = new Date();
@@ -784,6 +807,8 @@
   setInterval(chargerMeteo, 30 * 60 * 1000);
   chargerMaison();
   setInterval(chargerMaison, CONFIG.relaisMinutes * 60 * 1000);
+  setTimeout(verifierVersion, 20000);
+  setInterval(verifierVersion, 30 * 60 * 1000);
 })();
 </script>
 </body>
