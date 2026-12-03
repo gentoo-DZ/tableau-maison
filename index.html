@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Maison">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.open-meteo.com http://api.open-meteo.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.open-meteo.com http://api.open-meteo.com https://script.google.com https://script.googleusercontent.com">
 <title>Tableau de la maison</title>
 <!--
   Tableau d'affichage de la maison — conçu pour iPad mini 1 (iOS 9.3.6, Safari 9).
@@ -65,7 +65,16 @@
   .jour { text-align: center; margin-left: 2.2vw; font-size: 1.9vw; color: #b9c6d8; }
   .jour .ic { font-size: 3vw; display: block; }
 
-  #notes { margin-top: 2.5vh; -webkit-flex: 1; flex: 1; overflow: hidden; }
+  #bas { margin-top: 2vh; -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
+  #maison { -webkit-flex: 1; flex: 1; margin-right: 1.5vw; overflow: hidden; }
+  #notes { -webkit-flex: 1; flex: 1; overflow: hidden; }
+  #maison h2 { margin: 0 0 1vh 0; font-size: 1.9vw; font-weight: 500; color: #8fa3bf; text-transform: uppercase; letter-spacing: 0.08em; }
+  .appareil { font-size: 1.9vw; line-height: 1.3; margin-bottom: 0.9vh; }
+  .appareil .nom { font-weight: 500; }
+  .appareil .detail { color: #b9c6d8; font-size: 1.7vw; }
+  .appareil .on { color: #9fe0b5; } .appareil .off { color: #5d6f88; }
+  .appareil .alerte { color: #0b1220; background: #ff8a7a; border-radius: 6px; padding: 0 0.6vw; font-weight: 500; }
+  #maison .vide { font-size: 1.8vw; color: #5d6f88; }
   #notes h2, #prieres h2 { margin: 0 0 1vh 0; font-size: 1.9vw; font-weight: 500; color: #8fa3bf; text-transform: uppercase; letter-spacing: 0.08em; }
   #notes ul { margin: 0; padding-left: 2.4vw; font-size: 2.4vw; line-height: 1.45; }
   #notes .vide { font-size: 1.9vw; color: #5d6f88; }
@@ -100,7 +109,8 @@
     #meteo-actuel { font-size: 9vw; }
     #meteo-desc { font-size: 3vw; }
     .jour { font-size: 2.8vw; } .jour .ic { font-size: 4.5vw; }
-    #notes { -webkit-flex: none; flex: none; max-height: 18vh; }
+    #bas { -webkit-flex: none; flex: none; max-height: 27vh; }
+    #maison h2 { font-size: 2.8vw; } .appareil { font-size: 3vw; } .appareil .detail { font-size: 2.7vw; } #maison .vide { font-size: 2.6vw; }
     #notes h2, #prieres h2, #ville { font-size: 2.8vw; }
     #notes ul { font-size: 3.4vw; padding-left: 4vw; }
     .priere { font-size: 3.8vw; } .priere .ar { font-size: 3.8vw; } .priere .h { font-size: 4.8vw; }
@@ -128,9 +138,15 @@
       <div id="message-texte"></div>
       <div id="message-source"></div>
     </div>
-    <div id="notes" class="carte">
-      <h2>Rappels de la maison</h2>
-      <div id="notes-contenu"></div>
+    <div id="bas">
+      <div id="maison" class="carte">
+        <h2>Maison connectée</h2>
+        <div id="maison-contenu"></div>
+      </div>
+      <div id="notes" class="carte">
+        <h2>Rappels</h2>
+        <div id="notes-contenu"></div>
+      </div>
     </div>
   </div>
   <div id="droite">
@@ -169,6 +185,10 @@
     adhanFajrFichier: "adhan_fajr.mp3",
     adhanPrieres: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
     bandeauMinutes: 10,   // durée d'affichage du bandeau « c'est l'heure de la prière »
+    // Adresse du relais Google Apps Script (lecture seule) qui lit le climatiseur et le frigo LG.
+    // Laisser vide tant que le relais n'est pas installé.
+    relaisMaison: "",
+    relaisMinutes: 3,     // fréquence de mise à jour de la maison connectée
     nuitDebut: 22,        // l'écran s'assombrit de 22 h à 6 h
     nuitFin: 6
   };
@@ -577,6 +597,67 @@
     }
   }
 
+  /* ================= MAISON CONNECTÉE (via le relais, lecture seule) ================= */
+  var MODES_CLIM = { COOL: "Froid", HEAT: "Chaud", AIR_DRY: "Déshumidif.", FAN: "Ventilation", AUTO: "Auto", AIR_CLEAN: "Purification", ENERGY_SAVING: "Éco", AROMA: "Arôme" };
+
+  function ligneAppareil(zone, nom, morceaux) {
+    var bloc = document.createElement("div"); bloc.className = "appareil";
+    var n = document.createElement("div"); n.className = "nom"; n.textContent = nom;
+    var d = document.createElement("div"); d.className = "detail";
+    for (var i = 0; i < morceaux.length; i++) {
+      var s = document.createElement("span");
+      s.textContent = morceaux[i].t;
+      if (morceaux[i].c) { s.className = morceaux[i].c; }
+      d.appendChild(s);
+    }
+    bloc.appendChild(n); bloc.appendChild(d); zone.appendChild(bloc);
+  }
+  function degre(v) { return (typeof v === "number" && isFinite(v)) ? Math.round(v) + "°" : "–"; }
+  function messageMaison(txt) {
+    var zone = $("maison-contenu"); zone.innerHTML = "";
+    var v = document.createElement("div"); v.className = "vide"; v.textContent = txt; zone.appendChild(v);
+  }
+
+  function afficherMaison(data) {
+    var zone = $("maison-contenu"); zone.innerHTML = "";
+    var liste = data.appareils || [];
+    if (!liste.length) { messageMaison("Aucun appareil LG trouvé"); return; }
+    for (var i = 0; i < liste.length && i < 4; i++) {
+      var a = liste[i];
+      var nom = String(a.nom || "").substring(0, 30);
+      if (a.type === "clim") {
+        var m = [];
+        if (a.marche) {
+          m.push({ t: "En marche", c: "on" });
+          m.push({ t: " · " + (MODES_CLIM[a.mode] ? MODES_CLIM[a.mode] + " " : "") + degre(a.tempCible) });
+        } else { m.push({ t: "Arrêté", c: "off" }); }
+        if (typeof a.tempPiece === "number") { m.push({ t: " · pièce " + degre(a.tempPiece) }); }
+        ligneAppareil(zone, "❄️ " + nom, m);
+      } else if (a.type === "frigo") {
+        var f = [];
+        if (a.porteOuverte) { f.push({ t: "Porte ouverte !", c: "alerte" }); f.push({ t: " " }); }
+        f.push({ t: "Frigo " + degre(a.frigo) + " · Congél. " + degre(a.congel) });
+        ligneAppareil(zone, nom, f);
+      }
+    }
+  }
+
+  function chargerMaison() {
+    var url = CONFIG.relaisMaison;
+    if (!url || url.indexOf("https://script.google.com/") !== 0) { messageMaison("À configurer : relais LG non installé"); return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", url, true);
+    xhr.timeout = 20000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      var data = null;
+      if (xhr.status === 200) { try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; } }
+      if (data && data.ok) { afficherMaison(data); }
+      else if (!$("maison-contenu").firstChild || $("maison-contenu").firstChild.className === "vide") { messageMaison("Maison connectée indisponible pour le moment"); }
+    };
+    try { xhr.send(); } catch (e) { messageMaison("Maison connectée indisponible pour le moment"); }
+  }
+
   /* ================= BOUCLE PRINCIPALE ================= */
   function majTout() {
     var now = new Date();
@@ -592,6 +673,8 @@
   chargerMeteo();
   setInterval(majTout, 1000);
   setInterval(chargerMeteo, 30 * 60 * 1000);
+  chargerMaison();
+  setInterval(chargerMaison, CONFIG.relaisMinutes * 60 * 1000);
 })();
 </script>
 </body>
