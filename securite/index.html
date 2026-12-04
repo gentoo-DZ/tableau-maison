@@ -114,6 +114,11 @@
       <span class="btn" id="btn-verrouiller">&#128274; Verrouiller</span>
     </div>
     <div class="carte">
+      <div class="titre">Robot aspirateur (Xiaomi Home)</div>
+      <div class="ligne"><span class="etat-gros" id="robot-etat"></span><span id="robot-batterie" class="gris"></span></div>
+      <span class="btn ok petit" data-robot="start">&#9654; Nettoyer</span><span class="btn petit" data-robot="pause">&#10074;&#10074; Pause</span><span class="btn petit" data-robot="base">&#127968; Retour base</span><span class="btn petit" data-robot="locate">&#128266; Où es-tu ?</span>
+    </div>
+    <div class="carte">
       <div class="titre">Présence</div>
       <div class="ligne"><span>Personnes à la maison</span><span class="etat-gros" id="pres-maison"></span></div>
       <div id="pres-cams" class="note"></div>
@@ -175,6 +180,7 @@
     <input class="champ" id="reg-serrure" placeholder="Entité serrure (ex. lock.porte_entree)">
     <input class="champ" id="reg-contact" placeholder="Capteur d'ouverture de porte (ex. binary_sensor.porte_entree)">
     <input class="champ" id="reg-notify" placeholder="Service de notification (ex. notify.mobile_app_iphone_omar)">
+    <input class="champ" id="reg-robot" placeholder="Robot aspirateur (ex. vacuum.robot_xiaomi)">
     <input class="champ" id="reg-interieures" placeholder="Caméras intérieures, séparées par des virgules (coupées en mode confidentialité)">
     <span class="btn ok" id="reg-enregistrer">Enregistrer</span><span class="btn" id="reg-test-notif">Envoyer une notification de test</span>
     <div class="note" id="reg-msg"></div>
@@ -252,6 +258,7 @@
     cams: [],                                         // {id, nom, interieure, ptz, audio, protocoles[], personne, mouvement, pan, tilt, zoom, actif}
     porte: { verrouillee: true, ouverte: false, batterie: 86, derniere: "" },
     maison: 3,
+    robot: { etat: "docked", batterie: 100 },
     evenements: [],
     filtre: "tout",
     camVue: null
@@ -263,6 +270,7 @@
     { id: "reverrouillage", texte: "Reverrouillage automatique de la porte 30 s après ouverture (porte refermée)" },
     { id: "depart", texte: "Plus personne à la maison → passage en mode Absent" },
     { id: "retour", texte: "Retour d'un membre de la famille → mode Présent" },
+    { id: "robot_absent", texte: "Plus personne à la maison → le robot aspirateur fait le ménage (retour à la base au retour de la famille)" },
     { id: "confid_auto", texte: "Confidentialité automatique : caméras intérieures coupées quand la famille est là (mode Présent)" }
   ];
   var scenariosActifs = {};
@@ -330,6 +338,12 @@
       if (ordre === "centre") { cam.pan = 0; cam.tilt = 0; cam.zoom = 1; }
     },
     preset: function (cam, n) { var p = { 1: [0, 0, 1], 2: [-0.8, 0.2, 1.5], 3: [0.8, -0.2, 2] }[n]; cam.pan = p[0]; cam.tilt = p[1]; cam.zoom = p[2]; },
+    robot: function (ordre) {
+      var r = etat.robot;
+      if (ordre === "start") { r.etat = "cleaning"; } if (ordre === "pause") { r.etat = "paused"; }
+      if (ordre === "base") { r.etat = "returning"; setTimeout(function () { if (r.etat === "returning") { r.etat = "docked"; evenement("systeme", "Robot aspirateur revenu à sa base"); } }, 8000); }
+      if (ordre === "locate") { notifierLocal("\uD83D\uDD0A Le robot dit « Je suis ici ! » (simulation)"); }
+    },
     confidentialite: function () { /* en simulation, l'interface coupe les flux */ },
     /* événements simulés */
     declencher: function (quoi) {
@@ -340,6 +354,11 @@
       if (quoi === "jardin") { jardin.mouvement = 1; jardin.personne = 1; jardin.x = 0.8; detection(jardin); setTimeout(function () { jardin.mouvement = 0; jardin.personne = 0; }, 12000); }
       if (quoi === "depart") { changerPresence(0); }
       if (quoi === "retour") { changerPresence(Math.max(1, etat.maison)); if (etat.maison === 0) { changerPresence(2); } }
+    },
+    ticRobot: function () {
+      var r = etat.robot;
+      if (r.etat === "cleaning") { r.batterie = Math.max(5, r.batterie - 0.5); if (r.batterie <= 20) { evenement("systeme", "Robot : batterie faible, retour à la base"); sim.robot("base"); } }
+      if (r.etat === "docked" && r.batterie < 100) { r.batterie = Math.min(100, r.batterie + 1); }
     },
     tic: function () {
       if (!sim.auto || Math.random() > 0.08) { return; }
@@ -446,6 +465,11 @@
         var o = apres[contact].state === "on";
         if (!premier && o !== etat.porte.ouverte) { changerContact(o); } else { etat.porte.ouverte = o; }
       }
+      if (reglages.robot && apres[reglages.robot]) {
+        var rb = apres[reglages.robot], ra = avant[reglages.robot];
+        etat.robot.etat = rb.state; etat.robot.batterie = (rb.attributes || {}).battery_level || etat.robot.batterie;
+        if (!premier && ra && ra.state !== rb.state && rb.state === "error") { evenement("systeme", "Robot aspirateur : erreur", "", "alerte"); notifier("Robot aspirateur", "Le robot signale une erreur (bloqué ?)", ""); }
+      }
       if (nbMaison !== etat.maison && !premier) { changerPresence(nbMaison); } else if (premier) { etat.maison = nbMaison; }
     },
     camLiee: function (capteur) {   // binary_sensor.entree_presence → camera.entree…
@@ -482,6 +506,11 @@
     confidentialite: function (actif) {
       if (ha.etats["input_boolean.mode_confidentialite"]) { ha.service("input_boolean", actif ? "turn_on" : "turn_off", { entity_id: "input_boolean.mode_confidentialite" }); }
       chaque(etat.cams, function (c) { if (c.interieure) { ha.service("camera", actif ? "turn_off" : "turn_on", { entity_id: c.id }, function () {}); } });
+    },
+    robot: function (ordre) {
+      if (!reglages.robot) { notifierLocal("Indiquez l'entité du robot dans Réglages"); return; }
+      var service = { start: "start", pause: "pause", base: "return_to_base", locate: "locate" }[ordre];
+      ha.service("vacuum", service, { entity_id: reglages.robot });
     },
     mode: function (m) { if (ha.etats["input_select.mode_maison"]) { ha.service("input_select", "select_option", { entity_id: "input_select.mode_maison", option: m }); } },
     notifier: function (titre, corps) {
@@ -531,9 +560,17 @@
     if (declencheur === "porte_fermee" && scenariosActifs.reverrouillage && !etat.porte.verrouillee) { programmerReverrouillage(); }
     if (declencheur === "depart" && scenariosActifs.depart && etat.mode !== "absent") { changerMode("absent", "automatique : plus personne à la maison"); }
     if (declencheur === "retour" && scenariosActifs.retour && etat.mode === "absent") { changerMode("presence", "automatique : retour à la maison"); }
+    if (declencheur === "depart" && scenariosActifs.robot_absent && etat.robot.etat !== "cleaning") { commandeRobot("start", "automatique : maison vide"); }
+    if (declencheur === "retour" && scenariosActifs.robot_absent && etat.robot.etat === "cleaning") { commandeRobot("base", "automatique : retour de la famille"); }
     if (declencheur === "presence" || declencheur === "mode") {
       if (scenariosActifs.confid_auto) { var voulu = etat.mode === "presence" && etat.maison > 0; if (voulu !== etat.confid) { changerConfid(voulu, "automatique"); } }
     }
+  }
+  var ROBOT_TXT = { cleaning: "\uD83E\uDDF9 Nettoie", paused: "\u23F8 En pause", returning: "\u21A9 Retourne à la base", docked: "\uD83D\uDD0C Sur sa base", idle: "\uD83D\uDCA4 Arrêté", error: "\u26A0 Erreur", unavailable: "Indisponible" };
+  function commandeRobot(ordre, pourquoi) {
+    src().robot(ordre);
+    evenement("systeme", "Robot aspirateur : " + { start: "nettoyage lancé", pause: "pause", base: "retour à la base", locate: "localisation" }[ordre] + (pourquoi ? " (" + pourquoi + ")" : ""));
+    afficherTout();
   }
   function programmerReverrouillage() {
     if (minuterieReverrou) { clearTimeout(minuterieReverrou); }
@@ -673,6 +710,8 @@
     $("porte-contact").className = etat.porte.ouverte ? "rouge" : "gris";
     txt("porte-detail", "Batterie " + etat.porte.batterie + " %" + (etat.porte.derniere ? " · " + etat.porte.derniere : "") + (minuterieReverrou ? " · reverrouillage dans " + CONFIG.reverrouillageSecondes + " s" : ""));
     txt("pres-maison", String(etat.maison));
+    txt("robot-etat", ROBOT_TXT[etat.robot.etat] || etat.robot.etat);
+    txt("robot-batterie", "Batterie " + Math.round(etat.robot.batterie) + " %");
     var vus = []; chaque(etat.cams, function (c) { if (c.personne && camVisible(c)) { vus.push(c.nom); } });
     txt("pres-cams", vus.length ? "Personne vue maintenant : " + vus.join(", ") : "Aucune personne vue par les caméras en ce moment.");
   }
@@ -766,18 +805,18 @@
   /* =========================== RÉGLAGES =========================== */
   function ouvrirReglages() {
     $("reg-jeton").value = ""; $("reg-serrure").value = reglages.serrure || ""; $("reg-contact").value = reglages.contact || "";
-    $("reg-notify").value = reglages.notify || ""; $("reg-interieures").value = reglages.interieures || "";
+    $("reg-notify").value = reglages.notify || ""; $("reg-robot").value = reglages.robot || ""; $("reg-interieures").value = reglages.interieures || "";
     surChaque("[data-source]", function (b) { b.className = "btn" + (b.getAttribute("data-source") === source ? " actif" : ""); });
     txt("reg-source-info", surSiteDistant ? "Le mode Home Assistant ne fonctionne que si cette page est servie par votre Home Assistant (réseau de la maison) : les images des caméras ne passent jamais par Internet." : "Page servie localement : le mode Home Assistant est disponible.");
     txt("reg-msg", ""); $("reglages").style.display = "block";
   }
   function entiteValide(v, prefixe) { v = String(v || "").replace(/\s+/g, ""); return v === "" || new RegExp("^" + prefixe + "\\.[a-z0-9_]{1,80}$").test(v) ? v : null; }
   function enregistrerReglages() {
-    var s = entiteValide($("reg-serrure").value, "lock"), c = entiteValide($("reg-contact").value, "binary_sensor"), n = entiteValide($("reg-notify").value, "notify");
+    var s = entiteValide($("reg-serrure").value, "lock"), c = entiteValide($("reg-contact").value, "binary_sensor"), n = entiteValide($("reg-notify").value, "notify"), rb = entiteValide($("reg-robot").value, "vacuum");
     var cams = String($("reg-interieures").value || "").replace(/\s+/g, "").split(",").filter(function (x) { return x; });
     var camsOk = true; chaque(cams, function (x) { if (!/^camera\.[a-z0-9_]{1,80}$/.test(x)) { camsOk = false; } });
-    if (s === null || c === null || n === null || !camsOk) { txt("reg-msg", "Une entité est mal écrite (ex. lock.porte_entree, binary_sensor.porte, notify.mobile_app_iphone, camera.salon)."); return; }
-    reglages = { serrure: s, contact: c, notify: n, interieures: cams.join(",") };
+    if (s === null || c === null || n === null || rb === null || !camsOk) { txt("reg-msg", "Une entité est mal écrite (ex. lock.porte_entree, binary_sensor.porte, notify.mobile_app_iphone, camera.salon)."); return; }
+    reglages = { serrure: s, contact: c, notify: n, robot: rb, interieures: cams.join(",") };
     ecrire("secu_reglages", JSON.stringify(reglages));
     var j = String($("reg-jeton").value || "").replace(/\s+/g, "");
     if (j) { if (!/^[A-Za-z0-9._\-]{20,600}$/.test(j)) { txt("reg-msg", "Jeton non valide."); return; } ecrire("secu_ha_jeton", j); $("reg-jeton").value = ""; }
@@ -789,6 +828,7 @@
   surClic("[data-mode]", function (b) { changerMode(b.getAttribute("data-mode"), "manuel"); });
   $("btn-confid").addEventListener("click", function () { changerConfid(!etat.confid, "manuel"); });
   $("btn-ouvrir").addEventListener("click", ouvrirPorte);
+  surClic("[data-robot]", function (b) { commandeRobot(b.getAttribute("data-robot"), "manuel"); });
   $("btn-verrouiller").addEventListener("click", function () { src().verrouiller(function (ok) { if (ok) { etat.porte.verrouillee = true; evenement("porte", "Porte verrouillée"); afficherTout(); } }); });
   surClic("[data-simu]", function (b) { sim.declencher(b.getAttribute("data-simu")); afficherTout(); });
   $("btn-auto").addEventListener("click", function () { sim.auto = !sim.auto; txt("btn-auto", "⏱ Événements aléatoires : " + (sim.auto ? "oui" : "non")); });
@@ -815,7 +855,8 @@
   src().demarrer();
   construireGrille(); afficherScenarios(); afficherEvenements(); afficherTout();
   appliquerScenarios("presence", {});
-  setInterval(function () { rafraichirImages(); sim.tic && source === "simulation" && sim.tic(); }, 600);
+  setInterval(function () { rafraichirImages(); if (source === "simulation") { sim.tic(); } }, 600);
+  setInterval(function () { if (source === "simulation") { sim.ticRobot(); } }, 5000);
   setInterval(afficherTout, 1000);
 })();
 </script>

@@ -40,7 +40,13 @@ les images des caméras et les commandes de la porte ne passent jamais par Inter
 5. Dans les Réglages du centre de sécurité : indiquer l'entité `lock.…` créée. L'ouverture demande toujours le code à 6 chiffres de la page.
 À savoir : cette intégration passe par le cloud TTLock (pas 100 % local) ; l'historique (code, empreinte, application) remonte dans Home Assistant.
 
-## 4. Limites honnêtes
+## 4. Robot aspirateur (Xiaomi Home)
+Avec l'intégration officielle « Xiaomi Home » de Home Assistant (étape 2), le robot apparaît comme `vacuum.…`.
+L'indiquer dans Réglages : boutons Nettoyer / Pause / Retour base / Où es-tu ?, état et batterie, alerte en cas d'erreur,
+et scénario « ménage quand la maison est vide ». Si le robot est de marque Roborock ou Dreame et n'apparaît pas,
+utiliser l'intégration Roborock (officielle) ou « Dreame Vacuum » (HACS).
+
+## 5. Limites honnêtes
 - **iPad mini (iOS 9)** : affichage des caméras par images rafraîchies (et flux MJPEG en plein écran), commandes, porte,
   événements : oui. **Parler dans la caméra : non** (le navigateur d'iOS 9 n'a pas accès au micro). Utiliser l'application
   Xiaomi Home ou Home Assistant sur l'iPhone (audio bidirectionnel via go2rtc / WebRTC).

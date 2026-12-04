@@ -5,7 +5,7 @@
 #
 # REMPLACEZ les noms d'entités en MAJUSCULES par les vôtres (Paramètres > Appareils et services > Entités) :
 #   camera.ENTREE, camera.SALON, lock.PORTE_ENTREE, binary_sensor.PORTE_ENTREE,
-#   binary_sensor.ENTREE_PRESENCE, notify.mobile_app_IPHONE_OMAR
+#   binary_sensor.ENTREE_PRESENCE, notify.mobile_app_IPHONE_OMAR, vacuum.ROBOT
 # Tout s'exécute LOCALEMENT dans Home Assistant (aucune image n'est envoyée ailleurs
 # que vers l'application Home Assistant de votre iPhone).
 # =====================================================================
@@ -136,3 +136,27 @@ automation:
     action:
       - service: notify.mobile_app_IPHONE_OMAR
         data: { title: "Serrure : vérification nécessaire", message: "État : {{ trigger.to_state.state }}" }
+
+  # 8. Maison vide → le robot aspirateur fait le ménage ; retour de la famille → retour à la base
+  - id: secu_robot_absent
+    alias: "Maison · Ménage quand la maison est vide"
+    trigger:
+      - platform: state
+        entity_id: input_select.mode_maison
+        to: absent
+    action:
+      - service: vacuum.start
+        target: { entity_id: vacuum.ROBOT }
+  - id: secu_robot_retour
+    alias: "Maison · Robot à la base au retour"
+    trigger:
+      - platform: state
+        entity_id: input_select.mode_maison
+        from: absent
+    condition:
+      - condition: state
+        entity_id: vacuum.ROBOT
+        state: cleaning
+    action:
+      - service: vacuum.return_to_base
+        target: { entity_id: vacuum.ROBOT }
