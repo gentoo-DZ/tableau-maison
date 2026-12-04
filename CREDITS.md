@@ -8,3 +8,24 @@
 
 ## Météo
 - Données : Open-Meteo (https://open-meteo.com), licence CC BY 4.0.
+
+## Photos de fond (`photos/`)
+Photos de Wikimedia Commons, sous licences libres. Modifications : recadrage au format 4:3, réduction à 1024×768, recompression JPEG.
+Les versions modifiées sont distribuées sous la même licence que l'original.
+
+- `tlemcen-jour-1.jpg` — Tlemcen vue de Lalla Setti — auteur : **Riad Salih** — licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) — source : https://commons.wikimedia.org/wiki/File:Vue_sur_Tlemcen_depuis_les_hauteurs_de_Lalla_Setti.jpg
+- `tlemcen-jour-2.jpg` — Minaret de Mansourah (Tlemcen) — auteur : **Bernard Gagnon** — licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) — source : https://commons.wikimedia.org/wiki/File:Mansourah_Mosque_01.jpg
+- `tlemcen-nuit-1.jpg` — Tlemcen la nuit — auteur : **Sofianhs13** — licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) — source : https://commons.wikimedia.org/wiki/File:Tlemcen_Night-View.JPG
+- `tlemcen-nuit-2.jpg` — Grande Mosquée de Tlemcen la nuit — auteur : **Riad Salih** — licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) — source : https://commons.wikimedia.org/wiki/File:Grande_Mosqu%C3%A9e_de_Tlemcen_-_20240201_231822.jpg
+- `alger-jour.jpg` — Notre-Dame d'Afrique (Alger) — auteur : **Dacoslett** — licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — source : https://commons.wikimedia.org/wiki/File:Notre-Dame_d%27Afrique_2017.jpg
+- `alger-nuit.jpg` — Baie d'Alger la nuit — auteur : **toufik Lerari from Nice, France** — licence [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) — source : https://commons.wikimedia.org/wiki/File:Bay_of_Algiers_by_night.jpg
+- `ghardaia-jour.jpg` — Ghardaïa vue de Melika — auteur : **Camille Gillet** — licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — source : https://commons.wikimedia.org/wiki/File:Vue_Ghardaia_Melika.jpg
+- `sahara-jour.jpg` — Désert algérien — auteur : **Hamdanmourad** — licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) — source : https://commons.wikimedia.org/wiki/File:Esprit_nomade.JPG
+- `mecque-jour.jpg` — Masjid al-Haram (La Mecque) — auteur : **omar_chatriwala** — licence [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) — source : https://commons.wikimedia.org/wiki/File:Kaaba,_Never_still.jpg
+- `mecque-nuit.jpg` — Masjid al-Haram la nuit — auteur : **Basheer Olakara** — licence [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) — source : https://commons.wikimedia.org/wiki/File:Masjid_al-Haram,_Tawaf_20092012_1130PM_(8008466944).jpg
+- `medine-jour.jpg` — Masjid an-Nabawi (Médine) — auteur : **King Eliot** — licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — source : https://commons.wikimedia.org/wiki/File:Masjid_e_Nabawi_Courtyard_Umbrellas.jpg
+- `medine-nuit.jpg` — Masjid an-Nabawi la nuit — auteur : **Kaliper1** — licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — source : https://commons.wikimedia.org/wiki/File:Nabawi_at_night_(2024).jpg
+- `istanbul-jour.jpg` — Mosquée Sultan Ahmed (Istanbul) — auteur : **kallerna** — licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — source : https://commons.wikimedia.org/wiki/File:Sultan_Ahmed_Mosque_2022_2.jpg
+- `istanbul-nuit.jpg` — Mosquée Sultan Ahmed la nuit — auteur : **Kenyoni** — licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — source : https://commons.wikimedia.org/wiki/File:Sultan_Ahmed_Mosque_at_night.jpg
+- `quds-jour.jpg` — Dôme du Rocher (Al-Qods) — auteur : **Diego Delso** — licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) — source : https://commons.wikimedia.org/wiki/File:Exterior_of_the_Dome_of_the_Rock,_Jerusalem2.jpg
+- `quds-nuit.jpg` — Dôme du Rocher la nuit — auteur : **Zxc0505** — licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) — source : https://commons.wikimedia.org/wiki/File:Dome_of_the_Rock_night_view.JPG

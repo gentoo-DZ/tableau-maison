@@ -18,95 +18,116 @@
   html, body { margin: 0; padding: 0; height: 100%; }
   body {
     background: #0a1020;
-    background: -webkit-linear-gradient(top, #0d1628 0%, #070b16 100%);
-    background: linear-gradient(to bottom, #0d1628 0%, #070b16 100%);
-    color: #eef2f8;
+    color: #f2f5fa;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: rgba(0,0,0,0);
     -webkit-text-size-adjust: 100%;
     overflow: hidden;
   }
-  #page { -webkit-transition: opacity 2s; transition: opacity 2s; }
-  body.nuit #page { opacity: 0.4; }
+
+  /* Fond photo (deux couches qui se relaient en fondu) */
+  #fond { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background: #0a1020; -webkit-transition: opacity 2s; transition: opacity 2s; }
+  .couche { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center center; background-repeat: no-repeat; opacity: 0; -webkit-transition: opacity 3s; transition: opacity 3s; }
+  .couche.visible { opacity: 1; }
+  #voile { position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: -webkit-linear-gradient(left, rgba(4,8,18,0.72) 0%, rgba(4,8,18,0.35) 55%, rgba(4,8,18,0.55) 100%);
+    background: linear-gradient(to right, rgba(4,8,18,0.72) 0%, rgba(4,8,18,0.35) 55%, rgba(4,8,18,0.55) 100%); }
+  body.nuit #fond { opacity: 0.7; }
+
   #page {
+    position: relative; z-index: 1;
     display: -webkit-flex; display: flex;
     -webkit-flex-direction: row; flex-direction: row;
-    height: 100%; box-sizing: border-box; padding: 2.4vh 2.2vw 2vh 2.2vw;
+    height: 100%; box-sizing: border-box; padding: 2.4vh 2.2vw 1.6vh 2.2vw;
+    -webkit-transition: opacity 2s; transition: opacity 2s;
   }
+  body.nuit #page { opacity: 0.55; }
   body.standalone #page { padding-top: 26px; }
-  #gauche { -webkit-flex: 63; flex: 63; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding-right: 1.8vw; min-width: 0; }
-  #droite { -webkit-flex: 37; flex: 37; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; }
-  .carte { background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 1.6vh 1.6vw; box-sizing: border-box; }
-  .titre { margin: 0 0 0.9vh 0; font-size: 1.55vw; font-weight: 600; color: #8ea2bf; text-transform: uppercase; letter-spacing: 0.1em; }
-  .titre .pastille { float: right; background: #e3b766; color: #0b1220; border-radius: 10px; padding: 0 0.7vw; letter-spacing: 0; font-size: 1.5vw; }
-  .vide { font-size: 1.6vw; color: #5d6f88; line-height: 1.35; }
-  .indice { font-size: 1.35vw; color: #e3b766; margin-top: 0.6vh; }
+  #gauche { -webkit-flex: 56; flex: 56; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding-right: 1.8vw; min-width: 0; }
+  #droite { -webkit-flex: 44; flex: 44; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-width: 0; }
+  .carte { background: rgba(6,12,26,0.6); border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; padding: 1.5vh 1.5vw; box-sizing: border-box; }
+  .titre { margin: 0 0 0.8vh 0; font-size: 1.45vw; font-weight: 600; color: #a9bad3; text-transform: uppercase; letter-spacing: 0.1em; }
+  .titre .ar { float: right; text-transform: none; letter-spacing: 0; color: #e3b766; font-size: 1.6vw; }
+  .titre .pastille { float: right; background: #e3b766; color: #0b1220; border-radius: 10px; padding: 0 0.7vw; letter-spacing: 0; font-size: 1.45vw; }
+  .vide { font-size: 1.55vw; color: #8a9bb5; line-height: 1.35; }
+  .indice { font-size: 1.3vw; color: #e3b766; margin-top: 0.5vh; }
+  .ombre, #heure, #salut, #ligne-dates, #lieu { text-shadow: 0 1px 6px rgba(0,0,0,0.75); }
 
-  /* En-tête : salutation, horloge, dates */
-  #salut { font-size: 2.3vw; color: #8ea2bf; }
-  #heure { font-size: 13vw; font-weight: 100; line-height: 0.95; letter-spacing: -0.03em; margin: 0.4vh 0 0.6vh -0.4vw; }
-  #heure .sec { font-size: 3.6vw; font-weight: 300; color: #8ea2bf; margin-left: 0.6vw; letter-spacing: 0; }
+  /* Horloge et dates */
+  #salut { font-size: 2.2vw; color: #d5deea; }
+  #heure { font-size: 12.5vw; font-weight: 100; line-height: 0.95; letter-spacing: -0.03em; margin: 0.3vh 0 0.5vh -0.4vw; }
+  #heure .sec { font-size: 3.4vw; font-weight: 300; color: #d5deea; margin-left: 0.6vw; letter-spacing: 0; }
   #ligne-dates { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
-  #date { font-size: 2.8vw; font-weight: 300; margin-right: 2vw; }
-  #hijri { font-size: 2.6vw; color: #e3b766; direction: rtl; unicode-bidi: plaintext; }
+  #date { font-size: 2.6vw; font-weight: 300; margin-right: 2vw; }
+  #hijri { font-size: 2.5vw; color: #f0c878; direction: rtl; unicode-bidi: plaintext; }
 
-  /* Ligne du milieu : météo + message du jour */
-  #milieu { display: -webkit-flex; display: flex; margin-top: 2vh; }
-  #meteo { -webkit-flex: 1; flex: 1; margin-right: 1.4vw; min-width: 0; }
-  #meteo-haut { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-  #meteo-actuel { font-size: 4.6vw; font-weight: 200; white-space: nowrap; margin-right: 1.2vw; }
-  #meteo-desc { font-size: 1.6vw; color: #b9c6d8; line-height: 1.3; }
-  #previsions { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; margin-top: 0.8vh; }
-  .jour { text-align: center; font-size: 1.45vw; color: #b9c6d8; }
-  .jour .ic { font-size: 2.3vw; display: block; }
-  #message { -webkit-flex: 1.35; flex: 1.35; direction: rtl; text-align: right; border-right: 4px solid #e3b766; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; min-width: 0; }
-  #message-texte { font-size: 2.45vw; line-height: 1.5; }
-  #message-source { font-size: 1.45vw; color: #8ea2bf; margin-top: 0.5vh; }
+  /* Météo */
+  #meteo { margin-top: 1.8vh; }
+  #meteo-ligne { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #meteo-actuel { font-size: 4.4vw; font-weight: 200; white-space: nowrap; margin-right: 1.2vw; }
+  #meteo-desc { font-size: 1.6vw; color: #c9d4e3; line-height: 1.3; -webkit-flex: 1; flex: 1; }
+  #previsions { display: -webkit-flex; display: flex; }
+  .jour { text-align: center; font-size: 1.4vw; color: #c9d4e3; margin-left: 1.6vw; }
+  .jour .ic { font-size: 2.1vw; display: block; }
 
-  /* Bas : maison, courses, rappels */
-  #bas { margin-top: 2vh; -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
+  /* Conseils vestimentaires */
+  #conseils { margin-top: 1.4vh; min-height: 0; overflow: hidden; }
+  .conseil { margin-bottom: 0.9vh; }
+  .conseil .fr { font-size: 1.62vw; line-height: 1.3; }
+  .conseil .fr b { color: #f0c878; font-weight: 600; }
+  .conseil .ar { font-size: 1.6vw; line-height: 1.35; color: #b9c8db; direction: rtl; text-align: right; }
+
+  /* Lieu affiché en fond */
+  #lieu { margin-top: auto; padding-top: 1.2vh; }
+  #lieu-nom { font-size: 1.9vw; font-weight: 600; }
+  #lieu-nom .heure-lieu { font-weight: 300; color: #f0c878; margin-left: 0.6vw; }
+  #lieu-credit { font-size: 0.95vw; color: #b4c0d0; margin-top: 0.3vh; }
+
+  /* Colonne droite */
+  #barre { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: flex-end; justify-content: flex-end; margin-bottom: 1.2vh; }
+  .petit-btn { font-size: 1.4vw; padding: 0.9vh 1vw; border-radius: 10px; background: rgba(6,12,26,0.66); border: 1px solid rgba(255,255,255,0.10); color: #f2f5fa; margin-left: 0.7vw; white-space: nowrap; }
+  #adhan-btn.actif { background: rgba(23,56,38,0.85); color: #9fe0b5; }
+  #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 600; }
+  #adhan-etat { font-size: 1.25vw; color: #f0c878; text-align: right; min-height: 1.6vh; margin: -0.6vh 0 0.6vh 0; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+  #message { direction: rtl; text-align: right; border-right: 4px solid #e3b766; }
+  #message-texte { font-size: 2.3vw; line-height: 1.5; }
+  #message-source { font-size: 1.4vw; color: #a9bad3; margin-top: 0.4vh; }
+  #maison { margin-top: 1.4vh; }
+  #bas { margin-top: 1.4vh; display: -webkit-flex; display: flex; min-height: 0; max-height: 34vh; }
   #bas .carte { -webkit-flex: 1; flex: 1; overflow: hidden; min-width: 0; }
-  #maison, #courses { margin-right: 1.4vw; }
-  .appareil { font-size: 1.7vw; line-height: 1.3; margin-bottom: 1vh; }
+  #courses { margin-right: 1.2vw; }
+  .appareil { font-size: 1.65vw; line-height: 1.3; margin-bottom: 0.8vh; }
   .appareil .nom { font-weight: 600; }
-  .appareil .detail { color: #b9c6d8; font-size: 1.5vw; }
-  .appareil .on { color: #9fe0b5; } .appareil .off { color: #6b7d96; }
+  .appareil .detail { color: #c9d4e3; font-size: 1.45vw; }
+  .appareil .on { color: #9fe0b5; } .appareil .off { color: #8a9bb5; }
   .appareil .alerte { color: #0b1220; background: #ff8a7a; border-radius: 6px; padding: 0 0.5vw; font-weight: 600; }
   .appareil.cliquable .nom:after { content: " \203A"; color: #e3b766; }
   #courses ul, #notes ul { margin: 0; padding: 0; list-style: none; }
-  #courses li { font-size: 1.75vw; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #notes li { font-size: 1.6vw; line-height: 1.35; margin-bottom: 0.7vh; max-height: 2.7em; overflow: hidden; }
+  #courses li { font-size: 1.65vw; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #notes li { font-size: 1.55vw; line-height: 1.35; margin-bottom: 0.6vh; max-height: 2.7em; overflow: hidden; }
   #courses li:before { content: "\25CB  "; color: #e3b766; }
-  #notes li:before { content: "\2022  "; color: #8ea2bf; }
+  #notes li:before { content: "\2022  "; color: #a9bad3; }
+  .petit-btn, #courses, #notes, .appareil.cliquable, .pn-btn, .pn-fermer, .cs-item, #ecran-priere, #astuce { cursor: pointer; }
 
-  /* Colonne droite : prières */
-  #ville { font-size: 1.7vw; color: #8ea2bf; margin-bottom: 1vh; text-align: right; }
-  #ville b { color: #eef2f8; font-weight: 600; }
-  #prieres { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
-  .priere { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 1; flex: 1; border-bottom: 1px solid rgba(255,255,255,0.07); padding: 0 0.8vw; font-size: 2.3vw; }
-  .priere:last-child { border-bottom: none; }
-  .priere .fr { width: 34%; }
-  .priere .ar { width: 30%; text-align: center; color: #8ea2bf; font-size: 2.3vw; }
-  .priere .h { margin-left: auto; font-weight: 300; font-size: 3.1vw; }
-  .priere.passee { color: #55667e; } .priere.passee .ar { color: #46566d; }
-  .priere.chourouk { font-size: 1.8vw; } .priere.chourouk .h { font-size: 2.3vw; }
-  .priere.prochaine { background: #e3b766; color: #0b1220; border-radius: 12px; border-bottom-color: transparent; }
-  .priere.prochaine .ar { color: #0b1220; }
-  #compte { margin-top: 1.2vh; text-align: center; font-size: 2vw; color: #e3b766; }
-  #adhan-ligne { display: -webkit-flex; display: flex; margin-top: 1vh; }
-  #adhan-btn { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.6vw; padding: 1.3vh 0.8vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
-  #adhan-btn.actif { background: #173826; color: #9fe0b5; }
-  #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 600; }
-  #adhan-btn, #adhan-test, #courses, #notes, .appareil.cliquable, .pn-btn, .pn-fermer, .cs-item, #ville, #bandeau, #astuce { cursor: pointer; }
-  #adhan-etat { margin-top: 0.6vh; font-size: 1.3vw; color: #e3b766; text-align: center; min-height: 1.8vh; }
-  #credit { margin-top: 0.6vh; font-size: 0.95vw; color: #4f6079; text-align: center; }
-  #adhan-test { margin-left: 0.8vw; text-align: center; font-size: 1.6vw; padding: 1.3vh 1.2vw; border-radius: 12px; background: rgba(255,255,255,0.08); color: #eef2f8; }
+  /* Écran de prière (caché ; apparaît à l'heure de la prière avec l'adhan) */
+  #ecran-priere { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 30; display: none; background: #050a16; text-align: center; }
+  #ep-fond { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center center; }
+  #ep-voile { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(3,6,14,0.62); }
+  #ep-contenu { position: absolute; left: 4vw; right: 4vw; top: 8vh; bottom: 4vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  #ep-ar { font-size: 6vw; font-weight: 600; direction: rtl; color: #f0c878; line-height: 1.3; }
+  #ep-fr { font-size: 2.6vw; margin-top: 1vh; }
+  #ep-heure { font-size: 9vw; font-weight: 100; margin: 1vh 0; }
+  #ep-liste { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 2vh; }
+  .ep-p { margin: 0.6vh 0.7vw; padding: 1.2vh 1.4vw; border-radius: 12px; background: rgba(6,12,26,0.7); border: 1px solid rgba(255,255,255,0.12); min-width: 10vw; }
+  .ep-p .ar { display: block; font-size: 1.9vw; color: #c9d4e3; }
+  .ep-p .h { display: block; font-size: 2.6vw; font-weight: 300; margin-top: 0.3vh; }
+  .ep-p.courante { background: #e3b766; color: #0b1220; border-color: #e3b766; text-shadow: none; }
+  .ep-p.courante .ar { color: #0b1220; }
+  .ep-p.passee { opacity: 0.55; }
+  #ep-aide { font-size: 1.7vw; color: #c9d4e3; margin-top: 3vh; }
+  #ep-credit { position: absolute; bottom: 1vh; left: 0; right: 0; font-size: 0.95vw; color: #9aa8bc; }
 
-  /* Bandeau de prière et astuce plein écran */
-  #bandeau { position: fixed; top: 0; left: 0; right: 0; display: none; z-index: 10; background: #e3b766; color: #0b1220; text-align: center; padding: 3vh 2vw; }
-  #bandeau .ar { font-size: 4.5vw; font-weight: 600; direction: rtl; }
-  #bandeau .fr { font-size: 2vw; margin-top: 0.8vh; }
   #astuce { position: fixed; left: 25vw; right: 25vw; bottom: 1vh; z-index: 5; display: none; text-align: center; font-size: 1.5vw; color: #0b1220; background: #e3b766; border-radius: 10px; padding: 0.8vh 1vw; }
 
   /* Panneaux (climatiseur, courses) */
@@ -129,20 +150,31 @@
 
   @media (orientation: portrait) {
     #page { -webkit-flex-direction: column; flex-direction: column; }
+    #page { padding-top: 8vh; }
+    body.standalone #page { padding-top: calc(26px + 6vh); }
+    #barre { position: absolute; top: 2vh; right: 2.2vw; margin: 0; }
+    body.standalone #barre { top: 26px; }
+    #adhan-etat { position: absolute; top: 6vh; right: 2.2vw; margin: 0; }
+    #droite { overflow: hidden; }
+    #bas { -webkit-flex: 1; flex: 1; max-height: none; min-height: 14vh; }
+    #maison { -webkit-flex-shrink: 1; flex-shrink: 1; overflow: hidden; min-height: 0; }
+    .conseil.extra + .conseil.extra { display: none; }
     #gauche { padding-right: 0; -webkit-flex: none; flex: none; }
-    #droite { margin-top: 1.5vh; -webkit-flex: 1; flex: 1; }
-    #heure { font-size: 14vw; }
-    #salut { font-size: 3.6vw; } #date { font-size: 4.2vw; } #hijri { font-size: 3.9vw; }
-    .titre, .titre .pastille { font-size: 2.4vw; } .vide { font-size: 2.6vw; } .indice { font-size: 2.2vw; }
-    #meteo-actuel { font-size: 7vw; } #meteo-desc { font-size: 2.5vw; } .jour { font-size: 2.3vw; } .jour .ic { font-size: 3.6vw; }
-    #message-texte { font-size: 3.6vw; } #message-source { font-size: 2.3vw; }
-    #bas { -webkit-flex: none; flex: none; height: 16vh; } #milieu { margin-top: 1.2vh; } #bas { margin-top: 1.2vh; }
-    .appareil { font-size: 2.6vw; } .appareil .detail { font-size: 2.3vw; }
-    #courses li { font-size: 2.7vw; } #notes li { font-size: 2.5vw; }
-    #ville { font-size: 2.6vw; }
-    .priere, .priere .ar { font-size: 3vw; } .priere .h { font-size: 3.8vw; } .priere.chourouk, .priere.chourouk .h { font-size: 2.5vw; } #droite { margin-top: 1vh; } #ville { margin-bottom: 0.5vh; }
-    #compte { font-size: 3vw; } #adhan-btn, #adhan-test { font-size: 2.6vw; }
-    #bandeau .ar { font-size: 6.5vw; } #bandeau .fr { font-size: 3vw; }
+    #droite { margin-top: 1.2vh; -webkit-flex: 1; flex: 1; min-height: 0; }
+    #voile { background: -webkit-linear-gradient(top, rgba(4,8,18,0.6) 0%, rgba(4,8,18,0.4) 50%, rgba(4,8,18,0.7) 100%); background: linear-gradient(to bottom, rgba(4,8,18,0.6) 0%, rgba(4,8,18,0.4) 50%, rgba(4,8,18,0.7) 100%); }
+    #heure { font-size: 10.5vw; }
+    #salut { font-size: 3.4vw; } #date { font-size: 4vw; } #hijri { font-size: 3.8vw; }
+    .titre, .titre .pastille { font-size: 2.3vw; } .titre .ar { font-size: 2.5vw; } .vide { font-size: 2.5vw; } .indice { font-size: 2.1vw; }
+    #meteo { margin-top: 1.2vh; } #meteo-actuel { font-size: 6.5vw; } #meteo-desc { font-size: 2.5vw; } .jour { font-size: 2.2vw; } .jour .ic { font-size: 3.4vw; }
+    #conseils { -webkit-flex: none; flex: none; margin-top: 1vh; }
+    .conseil .fr { font-size: 2.35vw; } .conseil .ar { font-size: 2.3vw; } .conseil { margin-bottom: 0.5vh; }
+    #lieu { margin-top: 0; padding-top: 0.8vh; } #lieu-nom { font-size: 2.8vw; } #lieu-credit { font-size: 1.6vw; }
+    .petit-btn { font-size: 2.3vw; } #adhan-etat { font-size: 2vw; } #barre { margin-bottom: 0.8vh; }
+    #message-texte { font-size: 3.4vw; } #message-source { font-size: 2.2vw; }
+    #maison { margin-top: 1vh; } #bas { margin-top: 1vh; }
+    .appareil { font-size: 2.5vw; } .appareil .detail { font-size: 2.2vw; }
+    #courses li { font-size: 2.6vw; } #notes li { font-size: 2.4vw; }
+    #ep-ar { font-size: 8vw; } #ep-fr { font-size: 3.8vw; } #ep-heure { font-size: 14vw; } .ep-p { min-width: 20vw; } .ep-p .ar { font-size: 3vw; } .ep-p .h { font-size: 4vw; } #ep-aide { font-size: 2.8vw; } #ep-credit { font-size: 1.6vw; }
     #astuce { left: 8vw; right: 8vw; font-size: 2.4vw; }
     .panneau .boite { left: 5vw; right: 5vw; } .panneau h3 { font-size: 4.5vw; }
     #pn-etat, .pn-msg, .pn-fermer { font-size: 3.2vw; } .pn-btn { font-size: 3.6vw; } #pn-temp { font-size: 12vw; } .pn-btn.rond { width: 14vw; font-size: 6vw; }
@@ -151,26 +183,38 @@
 </style>
 </head>
 <body>
+<div id="fond"><div class="couche" id="couche-a"></div><div class="couche" id="couche-b"></div><div id="voile"></div></div>
 <div id="page">
   <div id="gauche">
     <div id="salut"></div>
     <div id="heure"></div>
     <div id="ligne-dates"><div id="date"></div><div id="hijri"></div></div>
-    <div id="milieu">
-      <div id="meteo" class="carte">
-        <div id="meteo-haut"><div id="meteo-actuel"></div><div id="meteo-desc"></div></div>
-        <div id="previsions"></div>
-      </div>
-      <div id="message" class="carte">
-        <div id="message-texte"></div>
-        <div id="message-source"></div>
-      </div>
+    <div id="meteo" class="carte">
+      <div id="meteo-ligne"><div id="meteo-actuel"></div><div id="meteo-desc"></div><div id="previsions"></div></div>
+    </div>
+    <div id="conseils" class="carte">
+      <div class="titre"><span id="conseils-titre">Que porter aujourd'hui ?</span><span class="ar" id="conseils-titre-ar">ماذا نلبس اليوم؟</span></div>
+      <div id="conseils-contenu"><div class="vide">Les conseils arrivent avec la météo…</div></div>
+    </div>
+    <div id="lieu"><div id="lieu-nom"></div><div id="lieu-credit"></div></div>
+  </div>
+  <div id="droite">
+    <div id="barre">
+      <div class="petit-btn" id="ville"></div>
+      <div class="petit-btn" id="horaires-btn">&#128338; Horaires</div>
+      <div class="petit-btn" id="adhan-btn"></div>
+      <div class="petit-btn" id="adhan-test">&#9654; Tester</div>
+    </div>
+    <div id="adhan-etat"></div>
+    <div id="message" class="carte">
+      <div id="message-texte"></div>
+      <div id="message-source"></div>
+    </div>
+    <div id="maison" class="carte">
+      <div class="titre">Maison</div>
+      <div id="maison-contenu"></div>
     </div>
     <div id="bas">
-      <div id="maison" class="carte">
-        <div class="titre">Maison</div>
-        <div id="maison-contenu"></div>
-      </div>
       <div id="courses" class="carte">
         <div class="titre">Courses <span class="pastille" id="courses-nb"></span></div>
         <div id="courses-contenu"></div>
@@ -181,18 +225,18 @@
       </div>
     </div>
   </div>
-  <div id="droite">
-    <div id="ville"></div>
-    <div id="prieres" class="carte">
-      <div class="titre">Horaires de prière</div>
-    </div>
-    <div id="compte"></div>
-    <div id="adhan-ligne"><div id="adhan-btn"></div><div id="adhan-test">&#9654; Tester</div></div>
-    <div id="adhan-etat"></div>
-    <div id="credit">Adhan : enregistrement de RJStefanski (Freesound n&deg;255231), licence CC BY 3.0 &mdash; raccourci et normalis&eacute;</div>
-  </div>
 </div>
-<div id="bandeau"><div class="ar" id="bandeau-ar"></div><div class="fr" id="bandeau-fr">Touchez pour arrêter l'adhan</div></div>
+<div id="ecran-priere">
+  <div id="ep-fond"></div><div id="ep-voile"></div>
+  <div id="ep-contenu">
+    <div id="ep-ar"></div>
+    <div id="ep-fr"></div>
+    <div id="ep-heure"></div>
+    <div id="ep-liste"></div>
+    <div id="ep-aide"></div>
+  </div>
+  <div id="ep-credit"></div>
+</div>
 <div id="astuce">Plein écran : touchez Partager &#8594; « Sur l'écran d'accueil », puis ouvrez le tableau depuis l'icône. (Touchez pour masquer)</div>
 <audio id="adhan" preload="none"></audio>
 <div id="panneau" class="panneau">
@@ -221,7 +265,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "4.7";
+  var VERSION_PAGE = "5.0";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -243,7 +287,8 @@
     adhanSecours: "adhan.mp3",        // utilisé si le .m4a ne passe pas
     adhanFajrFichier: "adhan_fajr.mp3",
     adhanPrieres: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
-    bandeauMinutes: 10,   // durée d'affichage du bandeau « c'est l'heure de la prière »
+    ecranPriereMinutes: 10, // durée d'affichage de l'écran « c'est l'heure de la prière »
+    fondSecondes: 60,     // changement de photo de fond toutes les 60 secondes
     // Adresse du relais Google Apps Script (lecture seule) qui lit le climatiseur et le frigo LG.
     // Laisser vide tant que le relais n'est pas installé.
     relaisMaison: "https://script.google.com/macros/s/AKfycbzWUpqRcvVc2R5rtGIMH3MtluX5s12b_ZY33UfKzAsbbDMBklfHsag0OHh3NPy6KLU19A/exec",
@@ -368,23 +413,24 @@
     { cle: "isha", fr: "Icha", ar: "العشاء" }
   ];
 
+  /* Les horaires restent cachés : ils n'apparaissent que sur l'écran de prière (à l'heure, ou bouton « Horaires »). */
   var lignes = {};
   (function construirePrieres() {
-    var conteneur = $("prieres");
+    var conteneur = $("ep-liste");
     for (var i = 0; i < PRIERES.length; i++) {
       var p = PRIERES[i];
-      var ligne = document.createElement("div");
-      ligne.className = "priere" + (p.cle === "chourouk" ? " chourouk" : "");
-      var fr = document.createElement("span"); fr.className = "fr"; fr.textContent = p.fr;
-      var ar = document.createElement("span"); ar.className = "ar"; ar.textContent = p.ar;
+      var bloc = document.createElement("div");
+      bloc.className = "ep-p";
+      var ar = document.createElement("span"); ar.className = "ar"; ar.textContent = p.ar + " · " + p.fr;
       var h = document.createElement("span"); h.className = "h";
-      ligne.appendChild(fr); ligne.appendChild(ar); ligne.appendChild(h);
-      conteneur.appendChild(ligne);
-      lignes[p.cle] = { ligne: ligne, heure: h };
+      bloc.appendChild(ar); bloc.appendChild(h);
+      conteneur.appendChild(bloc);
+      lignes[p.cle] = { ligne: bloc, heure: h };
     }
   })();
 
   var cacheJour = "", horairesJour = null, horairesDemain = null;
+  var prierePrecise = null, texteProchaine = "", ecranMode = "";
 
   function majPrieres(now) {
     var cle = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + "-" + indexVille;
@@ -397,9 +443,7 @@
       for (var i = 0; i < PRIERES.length; i++) {
         lignes[PRIERES[i].cle].heure.textContent = enHeureMinute(horairesJour[PRIERES[i].cle]);
       }
-      $("ville").innerHTML = "";
-      $("ville").appendChild(document.createTextNode("Ville : "));
-      var b = document.createElement("b"); b.textContent = v.nom; $("ville").appendChild(b);
+      texte("ville", "\uD83D\uDCCD " + v.nom);
     }
     var maintenant = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
     var prochaine = null, heureProchaine = 0;
@@ -409,17 +453,19 @@
       if (prochaine === null && horairesJour[p.cle] > maintenant) { prochaine = p; heureProchaine = horairesJour[p.cle]; }
     }
     if (prochaine === null) { prochaine = PRIERES[0]; heureProchaine = horairesDemain.fajr + 24; }
+    // Sur l'écran de prière : la prière en cours (ou la prochaine) est mise en avant.
+    var miseEnAvant = prierePrecise || prochaine;
     for (var k = 0; k < PRIERES.length; k++) {
       var c = PRIERES[k].cle;
-      var classe = "priere" + (c === "chourouk" ? " chourouk" : "");
-      if (PRIERES[k] === prochaine) { classe += " prochaine"; }
+      var classe = "ep-p";
+      if (PRIERES[k] === miseEnAvant) { classe += " courante"; }
       else if (horairesJour[c] <= maintenant && heureProchaine < 24) { classe += " passee"; }
-      else if (heureProchaine >= 24) { classe += " passee"; }
       if (lignes[c].ligne.className !== classe) { lignes[c].ligne.className = classe; }
     }
     var reste = Math.max(0, Math.round((heureProchaine - maintenant) * 60));
-    var txt = prochaine.fr + " dans " + (reste >= 60 ? Math.floor(reste / 60) + " h " + pad2(reste % 60) + " min" : reste + " min");
-    texte("compte", txt);
+    texteProchaine = "Prochaine prière : " + prochaine.fr + " (" + prochaine.ar + ") dans " +
+      (reste >= 60 ? Math.floor(reste / 60) + " h " + pad2(reste % 60) + " min" : reste + " min");
+    if (ecranMode === "consultation") { texte("ep-fr", texteProchaine); }
   }
 
   $("ville").addEventListener("click", function () {
@@ -488,6 +534,7 @@
       bloc.appendChild(nom); bloc.appendChild(ic); bloc.appendChild(t);
       prev.appendChild(bloc);
     }
+    majConseils(data);
   }
 
   function chargerMeteo() {
@@ -592,16 +639,209 @@
     $("message-source").style.display = m.s ? "block" : "none";
   }
 
+  /* ================= PHOTOS DE FOND (jour / nuit selon l'heure de chaque lieu) =================
+     Vraies photos sous licence libre (Wikimedia Commons), auteurs cités à l'écran et dans CREDITS.md.
+     Pour chaque lieu, la position réelle du soleil décide si l'on montre la photo de jour ou de nuit. */
+  var PHOTOS = {
+    "tlemcen-jour-1": { titre: "Tlemcen vue de Lalla Setti", auteur: "Riad Salih", lic: "CC BY 4.0" },
+    "tlemcen-jour-2": { titre: "Minaret de Mansourah", auteur: "Bernard Gagnon", lic: "CC BY 4.0" },
+    "tlemcen-nuit-1": { titre: "Tlemcen la nuit", auteur: "Sofianhs13", lic: "CC BY-SA 3.0" },
+    "tlemcen-nuit-2": { titre: "Grande Mosquée de Tlemcen la nuit", auteur: "Riad Salih", lic: "CC BY 4.0" },
+    "alger-jour": { titre: "Notre-Dame d'Afrique", auteur: "Dacoslett", lic: "CC BY-SA 4.0" },
+    "alger-nuit": { titre: "Baie d'Alger la nuit", auteur: "Toufik Lerari", lic: "CC BY-SA 2.0" },
+    "ghardaia-jour": { titre: "Ghardaïa vue de Melika", auteur: "Camille Gillet", lic: "CC BY-SA 4.0" },
+    "sahara-jour": { titre: "Désert algérien", auteur: "Hamdanmourad", lic: "CC BY-SA 3.0" },
+    "mecque-jour": { titre: "Masjid al-Haram", auteur: "Omar Chatriwala", lic: "CC BY 2.0" },
+    "mecque-nuit": { titre: "Masjid al-Haram la nuit", auteur: "Basheer Olakara", lic: "CC BY 2.0" },
+    "medine-jour": { titre: "Masjid an-Nabawi", auteur: "King Eliot", lic: "CC BY-SA 4.0" },
+    "medine-nuit": { titre: "Masjid an-Nabawi la nuit", auteur: "Kaliper1", lic: "CC BY-SA 4.0" },
+    "istanbul-jour": { titre: "Mosquée Sultan Ahmed", auteur: "Kallerna", lic: "CC BY-SA 4.0" },
+    "istanbul-nuit": { titre: "Mosquée Sultan Ahmed la nuit", auteur: "Kenyoni", lic: "CC BY-SA 4.0" },
+    "quds-jour": { titre: "Dôme du Rocher", auteur: "Diego Delso", lic: "CC BY-SA 3.0" },
+    "quds-nuit": { titre: "Dôme du Rocher la nuit", auteur: "Zxc0505", lic: "CC BY-SA 3.0" }
+  };
+  // fuseau : décalage en heures par rapport à UTC ; ete : true si le lieu passe à l'heure d'été (fin mars à fin octobre).
+  var LIEUX = [
+    { cle: "tlemcen", nom: "Tlemcen", ar: "تلمسان", lat: 34.88, lng: -1.32, fuseau: 1, jour: ["tlemcen-jour-1", "tlemcen-jour-2"], nuit: ["tlemcen-nuit-1", "tlemcen-nuit-2"] },
+    { cle: "mecque", nom: "La Mecque", ar: "مكة المكرمة", lat: 21.42, lng: 39.83, fuseau: 3, jour: ["mecque-jour"], nuit: ["mecque-nuit"] },
+    { cle: "alger", nom: "Alger", ar: "الجزائر العاصمة", lat: 36.75, lng: 3.06, fuseau: 1, jour: ["alger-jour"], nuit: ["alger-nuit"] },
+    { cle: "medine", nom: "Médine", ar: "المدينة المنورة", lat: 24.47, lng: 39.61, fuseau: 3, jour: ["medine-jour"], nuit: ["medine-nuit"] },
+    { cle: "ghardaia", nom: "Ghardaïa", ar: "غرداية", lat: 32.49, lng: 3.67, fuseau: 1, jour: ["ghardaia-jour"], nuit: [] },
+    { cle: "istanbul", nom: "Istanbul", ar: "إسطنبول", lat: 41.01, lng: 28.98, fuseau: 3, jour: ["istanbul-jour"], nuit: ["istanbul-nuit"] },
+    { cle: "sahara", nom: "Sahara algérien", ar: "الصحراء الجزائرية", lat: 29.26, lng: 0.23, fuseau: 1, jour: ["sahara-jour"], nuit: [] },
+    { cle: "quds", nom: "Al-Qods", ar: "القدس", lat: 31.78, lng: 35.24, fuseau: 2, ete: true, jour: ["quds-jour"], nuit: ["quds-nuit"] }
+  ];
+  // Ordre de passage : Tlemcen revient souvent.
+  var ORDRE_FONDS = ["tlemcen", "mecque", "alger", "tlemcen", "medine", "ghardaia", "tlemcen", "istanbul", "sahara", "tlemcen", "quds"];
+
+  function lieuParCle(cle) {
+    for (var i = 0; i < LIEUX.length; i++) { if (LIEUX[i].cle === cle) { return LIEUX[i]; } }
+    return null;
+  }
+  function dernierDimanche(annee, mois) { // mois 0-11, renvoie le jour du mois
+    var d = new Date(Date.UTC(annee, mois + 1, 0));
+    return d.getUTCDate() - d.getUTCDay();
+  }
+  function decalageLieu(lieu, ms) {
+    if (!lieu.ete) { return lieu.fuseau; }
+    var d = new Date(ms), a = d.getUTCFullYear();
+    var debut = Date.UTC(a, 2, dernierDimanche(a, 2) - 2, 0);   // vendredi avant le dernier dimanche de mars
+    var fin = Date.UTC(a, 9, dernierDimanche(a, 9), 0);          // dernier dimanche d'octobre
+    return (ms >= debut && ms < fin) ? lieu.fuseau + 1 : lieu.fuseau;
+  }
+  function heureLieu(lieu, now) {
+    var ms = now.getTime();
+    var d = new Date(ms + decalageLieu(lieu, ms) * 3600000);
+    return pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes());
+  }
+  // Hauteur du soleil au-dessus de l'horizon, en degrés, pour un lieu et un instant donnés.
+  function hauteurSoleil(lat, lng, now) {
+    var jd = now.getTime() / 86400000 + 2440587.5;
+    var pos = positionSoleil(jd);
+    var heuresUTC = (now.getTime() / 3600000) % 24;
+    var angleHoraire = (heuresUTC + lng / 15 + pos.eqt - 12) * 15;
+    return darcsin(dsin(lat) * dsin(pos.decl) + dcos(lat) * dcos(pos.decl) * dcos(angleHoraire));
+  }
+  function estJourA(lieu, now) { return hauteurSoleil(lieu.lat, lieu.lng, now) > -4; }
+
+  var compteurPhotos = {};
+  function photoPour(lieu, jour, avancer) {
+    if (!lieu) { return null; }
+    var liste = jour ? lieu.jour : lieu.nuit;
+    if (!liste.length) { return null; }
+    var cle = lieu.cle + (jour ? "-j" : "-n");
+    var n = compteurPhotos[cle] || 0;
+    if (avancer) { compteurPhotos[cle] = n + 1; }
+    var id = liste[n % liste.length];
+    var info = PHOTOS[id];
+    return { f: id, titre: info.titre, auteur: info.auteur, lic: info.lic };
+  }
+  function creditPhoto(photo) {
+    return "Photo : " + photo.auteur + " · " + photo.lic + " · Wikimedia Commons (recadrée)";
+  }
+
+  var indexFond = -1, coucheVisible = "couche-a", lieuAffiche = null, fondEnCours = false;
+
+  function afficherLieu(now) {
+    if (!lieuAffiche) { return; }
+    var l = lieuAffiche.lieu, el = $("lieu-nom");
+    var txt = l.nom + " · " + l.ar + "|" + heureLieu(l, now) + (lieuAffiche.jour ? " ☀︎" : " ☾");
+    if (el.getAttribute("data-t") !== txt) {
+      el.setAttribute("data-t", txt);
+      el.textContent = l.nom + " · " + l.ar + "\u200E";   // marque gauche-à-droite : l'heure ne se mélange pas à l'arabe
+      var h = document.createElement("span"); h.className = "heure-lieu";
+      h.textContent = heureLieu(l, now) + (lieuAffiche.jour ? " · jour" : " · nuit");
+      el.appendChild(h);
+    }
+  }
+
+  function fondSuivant() {
+    if (fondEnCours) { return; }
+    var now = new Date();
+    for (var essai = 0; essai < ORDRE_FONDS.length; essai++) {
+      indexFond = (indexFond + 1) % ORDRE_FONDS.length;
+      var lieu = lieuParCle(ORDRE_FONDS[indexFond]);
+      var jour = estJourA(lieu, now);
+      var photo = photoPour(lieu, jour, true);
+      if (photo) { poserFond(lieu, jour, photo); return; }
+    }
+  }
+
+  function poserFond(lieu, jour, photo) {
+    fondEnCours = true;
+    var img = new Image();
+    var cible = coucheVisible === "couche-a" ? "couche-b" : "couche-a";
+    img.onload = function () {
+      var ancienne = coucheVisible;
+      $(cible).style.backgroundImage = "url(photos/" + photo.f + ".jpg)";
+      $(cible).className = "couche visible";
+      $(ancienne).className = "couche";
+      coucheVisible = cible;
+      lieuAffiche = { lieu: lieu, jour: jour };
+      afficherLieu(new Date());
+      texte("lieu-credit", photo.titre + " — " + creditPhoto(photo));
+      // Après le fondu, on vide l'ancienne couche pour économiser la mémoire du vieil iPad.
+      setTimeout(function () { if (coucheVisible !== ancienne) { $(ancienne).style.backgroundImage = "none"; } fondEnCours = false; }, 3500);
+    };
+    img.onerror = function () { fondEnCours = false; };
+    img.src = "photos/" + photo.f + ".jpg";
+  }
+
+  /* ================= CONSEILS VESTIMENTAIRES (selon la météo) =================
+     Le matin et l'après-midi : conseils pour aujourd'hui. À partir de 17 h : conseils pour demain. */
+  function codePluie(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82); }
+  function codeNeige(c) { return (c >= 71 && c <= 77) || c === 85 || c === 86; }
+
+  function conseilsVetements(tmin, tmax, code) {
+    var adulte, enfant, extra = [];
+    if (tmax >= 33) {
+      adulte = { fr: "vêtements amples et clairs ; évitez le soleil de 12 h à 16 h.", ar: "ملابس فضفاضة وفاتحة اللون، وتجنّبوا الشمس من 12 إلى 16." };
+      enfant = { fr: "casquette, crème solaire et une gourde d'eau.", ar: "قبعة، واقٍ من الشمس وقارورة ماء." };
+    } else if (tmax >= 27) {
+      adulte = { fr: "tenue légère en coton.", ar: "ملابس قطنية خفيفة." };
+      enfant = { fr: "T-shirt, casquette et une bouteille d'eau dans le cartable.", ar: "قميص خفيف، قبعة وقارورة ماء في المحفظة." };
+    } else if (tmin <= 4) {
+      adulte = { fr: "manteau chaud, écharpe et gants.", ar: "معطف دافئ، وشاح وقفازات." };
+      enfant = { fr: "doudoune, bonnet, gants et collant sous le pantalon.", ar: "سترة منفوخة، قبعة صوفية، قفازات وجوارب طويلة تحت السروال." };
+    } else if (tmin <= 9) {
+      adulte = { fr: "blouson ou manteau chaud avec un pull.", ar: "سترة أو معطف دافئ مع كنزة." };
+      enfant = { fr: "blouson chaud, pull et bonnet le matin.", ar: "سترة دافئة، كنزة وقبعة في الصباح." };
+    } else if (tmin <= 14) {
+      adulte = { fr: "veste ou pull, la journée reste fraîche.", ar: "سترة خفيفة أو كنزة، الجو منعش." };
+      enfant = { fr: "sweat et veste ; la veste peut s'enlever l'après-midi.", ar: "كنزة وسترة خفيفة يمكن نزعها بعد الظهر." };
+    } else {
+      adulte = { fr: "tenue légère avec un gilet.", ar: "ملابس خفيفة مع سترة رقيقة." };
+      enfant = { fr: "manches longues légères et un gilet dans le cartable.", ar: "قميص بأكمام طويلة خفيف وسترة رقيقة في المحفظة." };
+    }
+    if (codePluie(code)) { extra.push({ fr: "<b>Pluie :</b> parapluie ou imperméable, chaussures fermées.", ar: "مطر: مظلة أو معطف واقٍ وأحذية مغلقة." }); }
+    if (codeNeige(code)) { extra.push({ fr: "<b>Neige :</b> bottes chaudes et vêtements imperméables.", ar: "ثلوج: أحذية دافئة وملابس عازلة للماء." }); }
+    if (code >= 95) { extra.push({ fr: "<b>Orage :</b> évitez les sorties longues, restez à l'abri.", ar: "عاصفة رعدية: تجنّبوا الخروج الطويل." }); }
+    if (code === 45 || code === 48) { extra.push({ fr: "<b>Brouillard :</b> prudence sur la route le matin.", ar: "ضباب: الحذر على الطريق صباحا." }); }
+    if (tmax - tmin >= 10 && tmax < 33) {
+      extra.push({ fr: "<b>Grand écart :</b> " + tmin + "° le matin, " + tmax + "° l'après-midi. Habillez les enfants en couches.",
+                   ar: "فرق كبير: " + tmin + "° صباحا و" + tmax + "° بعد الظهر، ألبسوا الأطفال طبقات." });
+    }
+    return { adulte: adulte, enfant: enfant, extra: extra };
+  }
+
+  function ligneConseil(zone, html, ar, extra) {
+    var d = document.createElement("div"); d.className = "conseil" + (extra ? " extra" : "");
+    var f = document.createElement("div"); f.className = "fr"; f.innerHTML = html;   // html : textes fixes ci-dessus + nombres arrondis
+    var a = document.createElement("div"); a.className = "ar"; a.textContent = ar;
+    d.appendChild(f); d.appendChild(a); zone.appendChild(d);
+  }
+
+  var derniereMeteo = null;
+  function majConseils(data) {
+    if (data) { derniereMeteo = data; }
+    var m = derniereMeteo;
+    if (!m || !m.daily || !m.daily.time || !m.daily.time.length) { return; }
+    var h = new Date().getHours();
+    var i = (h >= 17 && m.daily.time.length > 1) ? 1 : 0;
+    var tmin = Math.round(Number(m.daily.temperature_2m_min[i]));
+    var tmax = Math.round(Number(m.daily.temperature_2m_max[i]));
+    var code = Number(m.daily.weathercode[i]);
+    if (!isFinite(tmin) || !isFinite(tmax)) { return; }
+    var c = conseilsVetements(tmin, tmax, isFinite(code) ? code : 0);
+    texte("conseils-titre", i ? "Que porter demain ?" : "Que porter aujourd'hui ?");
+    texte("conseils-titre-ar", i ? "ماذا نلبس غدا؟" : "ماذا نلبس اليوم؟");
+    var zone = $("conseils-contenu"); zone.innerHTML = "";
+    ligneConseil(zone, "<b>Les grands :</b> " + c.adulte.fr, "الكبار: " + c.adulte.ar);
+    ligneConseil(zone, "<b>Les enfants :</b> " + c.enfant.fr, "الأطفال: " + c.enfant.ar);
+    for (var k = 0; k < c.extra.length && k < 2; k++) { ligneConseil(zone, c.extra[k].fr, c.extra[k].ar, true); }
+  }
+
   /* ================= ADHAN =================
      Sur iPad, Safari interdit de jouer un son sans un premier toucher.
      Il faut donc toucher le bouton « Activer l'adhan » une fois après chaque ouverture de la page. */
   var audio = $("adhan");
-  var adhanActif = false, dejaJoue = {}, finBandeau = 0, fichierEnCours = "";
+  var adhanActif = false, dejaJoue = {}, finEcran = 0, fichierEnCours = "";
   var testEnCours = false;
 
   function majBouton(texteBouton, classe) {
     var b = $("adhan-btn");
     if (b.textContent !== texteBouton) { b.textContent = texteBouton; }
+    classe = "petit-btn " + classe;
     if (b.className !== classe) { b.className = classe; }
   }
   function etatBouton() {
@@ -677,7 +917,8 @@
     }, function (raison) {
       if (secours) { jouerWebAudio(secours, null, dureeMax); return; }
       texte("adhan-etat", "Son impossible : " + raison);
-      if (testEnCours) { testEnCours = false; $("bandeau").style.display = "none"; }
+      texte("ep-aide", "Son impossible : " + raison + " · touchez pour fermer");
+      if (testEnCours) { testEnCours = false; }
     });
   }
 
@@ -689,7 +930,8 @@
       else {
         var c = audio.error ? audio.error.code : "?";
         texte("adhan-etat", "Erreur de lecture (code " + c + ")");
-        if (testEnCours) { testEnCours = false; $("bandeau").style.display = "none"; }
+        texte("ep-aide", "Erreur de lecture (code " + c + ") · touchez pour fermer");
+        if (testEnCours) { testEnCours = false; }
       }
     };
     audio.src = fichier;
@@ -705,16 +947,50 @@
     if (Contexte) { jouerWebAudio(fichier, secours, dureeMax); }
     else {
       jouerClassique(fichier, secours);
-      if (dureeMax) { setTimeout(function () { if (!finBandeau && !testEnCours) { try { audio.pause(); } catch (e) { /* rien */ } } }, dureeMax * 1000); }
+      if (dureeMax) { setTimeout(function () { if (!finEcran && !testEnCours) { try { audio.pause(); } catch (e) { /* rien */ } } }, dureeMax * 1000); }
     }
+  }
+
+  /* --- Écran de prière : caché en temps normal, il s'affiche à l'heure de la prière avec l'adhan. --- */
+  function ouvrirEcranPriere(mode, priere, now) {
+    ecranMode = mode;
+    prierePrecise = priere || null;
+    majPrieres(now || new Date());
+    var mecque = lieuParCle("mecque"), photo = photoPour(mecque, estJourA(mecque, new Date()), 0);
+    if (photo) {
+      $("ep-fond").style.backgroundImage = "url(photos/" + photo.f + ".jpg)";
+      texte("ep-credit", creditPhoto(photo));
+    }
+    if (mode === "adhan") {
+      texte("ep-ar", "حان الآن موعد صلاة " + priere.ar);
+      texte("ep-fr", "C'est l'heure de la prière : " + priere.fr);
+      texte("ep-aide", adhanActif ? "Touchez l'écran pour arrêter l'adhan" : "Touchez l'écran pour fermer · pour entendre l'adhan, touchez « Activer l'adhan »");
+    } else if (mode === "test") {
+      texte("ep-ar", "اختبار الأذان");
+      texte("ep-fr", "Test de l'adhan");
+      texte("ep-aide", "Touchez l'écran pour arrêter");
+    } else {
+      texte("ep-ar", "مواقيت الصلاة · " + ville().nom);
+      texte("ep-fr", texteProchaine);
+      texte("ep-aide", "Touchez l'écran pour fermer");
+    }
+    var n = now || new Date();
+    texte("ep-heure", pad2(n.getHours()) + ":" + pad2(n.getMinutes()));
+    $("ecran-priere").style.display = "block";
+  }
+
+  function fermerEcranPriere() {
+    $("ecran-priere").style.display = "none";
+    $("ep-fond").style.backgroundImage = "none";   // libère la mémoire de l'image
+    ecranMode = ""; prierePrecise = null; finEcran = 0;
   }
 
   function arreterAdhan() {
     arreterSource();
     try { audio.pause(); } catch (e) { /* rien */ }
-    finBandeau = 0; testEnCours = false;
+    testEnCours = false;
     texte("adhan-etat", "");
-    $("bandeau").style.display = "none";
+    fermerEcranPriere();
   }
 
   $("adhan-btn").addEventListener("click", function () {
@@ -725,21 +1001,21 @@
     // Ce premier toucher « débloque » le son : 3 secondes d'essai, et le son reste prêt en mémoire.
     jouer(CONFIG.adhanFichier, CONFIG.adhanSecours, 3);
   });
-  $("bandeau").addEventListener("click", arreterAdhan);
+  $("ecran-priere").addEventListener("click", arreterAdhan);
+  $("horaires-btn").addEventListener("click", function () { ouvrirEcranPriere("consultation", null); });
 
-  // Bouton « Tester » : joue l'adhan en entier avec le bandeau, sans attendre l'heure de la prière.
+  // Bouton « Tester » : affiche l'écran de prière et joue l'adhan en entier, sans attendre l'heure.
   $("adhan-test").addEventListener("click", function () {
     deverrouillerAudio();
     if (!adhanActif) { adhanActif = true; etatBouton(); }
     testEnCours = true;
-    $("bandeau-ar").textContent = "اختبار الأذان";
-    $("bandeau-fr").textContent = "Test de l'adhan · touchez pour arrêter";
-    $("bandeau").style.display = "block";
+    ouvrirEcranPriere("test", null);
     jouer(CONFIG.adhanFichier, CONFIG.adhanSecours);
   });
 
   function verifierAdhan(now) {
-    if (finBandeau && now.getTime() > finBandeau) { $("bandeau").style.display = "none"; finBandeau = 0; }
+    if (finEcran && now.getTime() > finEcran) { arreterAdhan(); }
+    if (ecranMode) { texte("ep-heure", pad2(now.getHours()) + ":" + pad2(now.getMinutes())); }
     if (!horairesJour) { return; }
     var minuteNow = now.getHours() * 60 + now.getMinutes();
     for (var i = 0; i < PRIERES.length; i++) {
@@ -749,11 +1025,10 @@
       var cle = cacheJour + "-" + p.cle;
       if (minuteNow === minutePriere && !dejaJoue[cle]) {
         dejaJoue[cle] = true;
-        $("bandeau-ar").textContent = "حان الآن موعد صلاة " + p.ar;
-        $("bandeau-fr").textContent = "Touchez pour arrêter l'adhan";
+        arreterSource();
         testEnCours = false;
-        $("bandeau").style.display = "block";
-        finBandeau = now.getTime() + CONFIG.bandeauMinutes * 60000;
+        ouvrirEcranPriere("adhan", p, now);
+        finEcran = now.getTime() + CONFIG.ecranPriereMinutes * 60000;
         if (adhanActif) {
           if (p.cle === "fajr") { jouer(CONFIG.adhanFajrFichier, CONFIG.adhanFichier); }
           else { jouer(CONFIG.adhanFichier, CONFIG.adhanSecours); }
@@ -1090,6 +1365,8 @@
     majPrieres(now);
     majMessage(now);
     verifierAdhan(now);
+    afficherLieu(now);
+    if (now.getSeconds() === 0 && now.getMinutes() === 0 && now.getHours() === 17) { majConseils(null); }
   }
 
   etatBouton();
@@ -1100,6 +1377,8 @@
   setInterval(chargerMeteo, 30 * 60 * 1000);
   chargerMaison();
   setInterval(chargerMaison, CONFIG.relaisMinutes * 60 * 1000);
+  fondSuivant();
+  setInterval(fondSuivant, CONFIG.fondSecondes * 1000);
   setTimeout(verifierVersion, 20000);
   setInterval(verifierVersion, 30 * 60 * 1000);
 })();
