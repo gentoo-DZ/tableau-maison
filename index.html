@@ -133,7 +133,7 @@
   #agenda { margin-top: 1.4vh; }
   /* Appel vidéo FaceTime */
   #appels { display: -webkit-flex; display: flex; margin-bottom: 1.2vh; }
-  .appel-btn { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.65vw; font-weight: 600; padding: 1.5vh 0.5vw; border-radius: 14px; background: #2e9e5b; color: #fff; margin-right: 0.6vw; box-shadow: 0 3px 12px rgba(0,0,0,0.4); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appel-btn { display: block; text-decoration: none; -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.65vw; font-weight: 600; padding: 1.5vh 0.5vw; border-radius: 14px; background: #2e9e5b; color: #fff; margin-right: 0.6vw; box-shadow: 0 3px 12px rgba(0,0,0,0.4); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .appel-btn .ar { font-weight: 400; font-size: 1.6vw; margin-left: 0.6vw; }
   .appel-btn.vide { background: rgba(6,12,26,0.6); border: 1px dashed rgba(255,255,255,0.35); font-weight: 400; font-size: 1.6vw; }
   #appel-reglage { font-size: 1.8vw; padding: 1.5vh 1vw; border-radius: 14px; background: rgba(6,12,26,0.6); border: 1px solid rgba(255,255,255,0.10); cursor: pointer; }
@@ -289,7 +289,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "5.2";
+  var VERSION_PAGE = "5.3";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -1571,17 +1571,15 @@
     }
     for (var i = 0; i < contacts.length; i++) {
       (function (c) {
-        var b = document.createElement("div"); b.className = "appel-btn";
+        // Vrai lien « facetime:// » : la méthode la plus fiable pour qu'iOS 9 ouvre FaceTime,
+        // y compris quand le tableau est lancé depuis l'icône de l'écran d'accueil.
+        var b = document.createElement("a"); b.className = "appel-btn";
+        b.href = "facetime://" + c.adresse;   // adresse vérifiée par contactValide (e-mail ou numéro uniquement)
         b.appendChild(document.createTextNode("📹 Appeler " + c.nom));
-        b.addEventListener("click", function () { appeler(c); });
+        b.addEventListener("click", function () { texte("adhan-etat", "Ouverture de FaceTime vers " + c.nom + "…"); });
         zone.insertBefore(b, reglage);
       })(contacts[i]);
     }
-  }
-  function appeler(c) {
-    var ok = contactValide(c.nom, c.adresse); if (!ok) { return; }
-    texte("adhan-etat", "Ouverture de FaceTime vers " + ok.nom + "…");
-    window.location.href = "facetime://" + ok.adresse;
   }
   function reglerAppels() {
     var actuel = lireContacts().map(function (c) { return c.nom + "=" + c.adresse; }).join("; ");
