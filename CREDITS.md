@@ -1,6 +1,12 @@
 # Crédits
 
-## Adhan (`adhan.mp3`)
+## Adhan de Médine (`adhan-medine.mp3`, `adhan-medine.m4a`, `adhan-alexa.mp3`) — utilisé depuis la version 5.1
+- Enregistrement original : « Islamic call to prayer from the prophet mosque » par **ejaz215**
+- Source : https://freesound.org/people/ejaz215/sounds/33937/ (copie sur Wikimedia Commons : https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg)
+- Licence : Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
+- Modifications : début raccourci, passage en mono, filtre passe-haut, volume normalisé (-16 LUFS), fondus, conversion MP3 96 kbit/s et AAC ; version Alexa en MP3 48 kbit/s 24 kHz.
+
+## Ancien adhan (`adhan.mp3`, `adhan.m4a`)
 - Enregistrement original : « Islamic Call to Prayer (Dhuhr Adhan Audiophile Field Recording from Hamtramck, MI 96 kHz 24 Bit Stereo) » par **RJStefanski**
 - Source : https://freesound.org/people/RJStefanski/sounds/255231/
 - Licence : Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)

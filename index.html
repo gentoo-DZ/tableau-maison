@@ -128,6 +128,17 @@
   #ep-aide { font-size: 1.7vw; color: #c9d4e3; margin-top: 3vh; }
   #ep-credit { position: absolute; bottom: 1vh; left: 0; right: 0; font-size: 0.95vw; color: #9aa8bc; }
 
+  #son-banniere { position: fixed; left: 18vw; right: 18vw; bottom: 7vh; z-index: 6; display: none; text-align: center; font-size: 1.7vw; font-weight: 600; color: #0b1220; background: #e3b766; border-radius: 12px; padding: 1.2vh 1.2vw; box-shadow: 0 4px 18px rgba(0,0,0,0.5); cursor: pointer; }
+  #son-banniere .ar { display: block; direction: rtl; font-weight: 400; margin-top: 0.3vh; }
+  #agenda { margin-top: 1.4vh; }
+  .ag { font-size: 1.55vw; line-height: 1.35; }
+  .ag + .ag { margin-top: 0.7vh; padding-top: 0.7vh; border-top: 1px solid rgba(255,255,255,0.08); }
+  .ag .ar { display: block; direction: rtl; text-align: right; color: #c9d4e3; font-size: 1.5vw; }
+  .ag b { color: #f0c878; font-weight: 600; }
+  .ep-p { cursor: pointer; }
+  .ep-p .aj { display: none; font-size: 1.15vw; color: #c9d4e3; margin-top: 0.2vh; }
+  #ecran-priere.consult .ep-p .aj { display: block; }
+  .ep-p.courante .aj { color: #0b1220; }
   #astuce { position: fixed; left: 25vw; right: 25vw; bottom: 1vh; z-index: 5; display: none; text-align: center; font-size: 1.5vw; color: #0b1220; background: #e3b766; border-radius: 10px; padding: 0.8vh 1vw; }
 
   /* Panneaux (climatiseur, courses) */
@@ -176,6 +187,8 @@
     #courses li { font-size: 2.6vw; } #notes li { font-size: 2.4vw; }
     #ep-ar { font-size: 8vw; } #ep-fr { font-size: 3.8vw; } #ep-heure { font-size: 14vw; } .ep-p { min-width: 20vw; } .ep-p .ar { font-size: 3vw; } .ep-p .h { font-size: 4vw; } #ep-aide { font-size: 2.8vw; } #ep-credit { font-size: 1.6vw; }
     #astuce { left: 8vw; right: 8vw; font-size: 2.4vw; }
+    #son-banniere { left: 6vw; right: 6vw; font-size: 2.6vw; }
+    .ag { font-size: 2.4vw; } .ag .ar { font-size: 2.3vw; } #agenda { margin-top: 1vh; } .ep-p .aj { font-size: 1.8vw; }
     .panneau .boite { left: 5vw; right: 5vw; } .panneau h3 { font-size: 4.5vw; }
     #pn-etat, .pn-msg, .pn-fermer { font-size: 3.2vw; } .pn-btn { font-size: 3.6vw; } #pn-temp { font-size: 12vw; } .pn-btn.rond { width: 14vw; font-size: 6vw; }
     .cs-item { font-size: 3.8vw; }
@@ -204,12 +217,14 @@
       <div class="petit-btn" id="horaires-btn">&#128338; Horaires</div>
       <div class="petit-btn" id="adhan-btn"></div>
       <div class="petit-btn" id="adhan-test">&#9654; Tester</div>
+      <div class="petit-btn" id="maj-btn" style="display:none">&#10227; Mise à jour</div>
     </div>
     <div id="adhan-etat"></div>
     <div id="message" class="carte">
       <div id="message-texte"></div>
       <div id="message-source"></div>
     </div>
+    <div id="agenda" class="carte"><div class="ag" id="agenda-moment"></div><div class="ag" id="agenda-fete"></div></div>
     <div id="maison" class="carte">
       <div class="titre">Maison</div>
       <div id="maison-contenu"></div>
@@ -237,6 +252,7 @@
   </div>
   <div id="ep-credit"></div>
 </div>
+<div id="son-banniere">&#128264; Touchez l'écran une fois pour activer le son de l'adhan<span class="ar">المس الشاشة مرة واحدة لتفعيل صوت الأذان</span></div>
 <div id="astuce">Plein écran : touchez Partager &#8594; « Sur l'écran d'accueil », puis ouvrez le tableau depuis l'icône. (Touchez pour masquer)</div>
 <audio id="adhan" preload="none"></audio>
 <div id="panneau" class="panneau">
@@ -265,7 +281,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "5.0";
+  var VERSION_PAGE = "5.1";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -281,11 +297,12 @@
     ajustements: { fajr: 0, chourouk: 0, dhuhr: 2, asr: 0, maghrib: 3, isha: 0 },
     hijriAjustement: 0,   // -1, 0 ou +1 jour selon l'annonce officielle du mois
     meteo: true,
-    // Adhan : fichiers audio à placer à côté de index.html.
-    // adhan_fajr.mp3 est facultatif : s'il manque, adhan.mp3 est utilisé pour le Fajr.
-    adhanFichier: "adhan.m4a",        // format AAC natif d'Apple (lu par iOS 9)
-    adhanSecours: "adhan.mp3",        // utilisé si le .m4a ne passe pas
-    adhanFajrFichier: "adhan_fajr.mp3",
+    // Adhan : enregistrement de la Mosquée du Prophète (Médine), fichiers à côté de index.html.
+    adhanFichier: "adhan-medine.m4a",   // format AAC natif d'Apple (lu par iOS 9)
+    adhanSecours: "adhan-medine.mp3",   // utilisé si le .m4a ne passe pas
+    // Veilles de jours d'école (0 = dimanche … 6 = samedi) : rappels cartable et coucher des enfants.
+    veillesEcole: [6, 0, 1, 2, 3],
+    rappelsEnfants: true,
     adhanPrieres: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
     ecranPriereMinutes: 10, // durée d'affichage de l'écran « c'est l'heure de la prière »
     fondSecondes: 60,     // changement de photo de fond toutes les 60 secondes
@@ -393,11 +410,25 @@
     var res = {};
     for (var k in t) {
       if (t.hasOwnProperty(k)) {
-        res[k] = t[k] + fuseau - lng / 15 + (CONFIG.ajustements[k] || 0) / 60;
+        res[k] = t[k] + fuseau - lng / 15 + (ajustements()[k] || 0) / 60;
       }
     }
     return res; // heures décimales
   }
+
+  /* Décalages (minutes) par prière : réglables depuis l'écran « Horaires », partagés via le relais (et Alexa). */
+  var ajustPerso = null;
+  function ajustValide(o) {
+    if (!o || typeof o !== "object") { return null; }
+    var r = {}, cles = ["fajr", "chourouk", "dhuhr", "asr", "maghrib", "isha"];
+    for (var i = 0; i < cles.length; i++) {
+      var v = parseInt(o[cles[i]], 10);
+      r[cles[i]] = (isFinite(v) && v >= -30 && v <= 30) ? v : (CONFIG.ajustements[cles[i]] || 0);
+    }
+    return r;
+  }
+  try { ajustPerso = ajustValide(JSON.parse(lireStockage("tableau_ajust") || "null")); } catch (e) { ajustPerso = null; }
+  function ajustements() { return ajustPerso || CONFIG.ajustements; }
 
   function enHeureMinute(h) {
     var m = Math.round(h * 60);
@@ -423,9 +454,15 @@
       bloc.className = "ep-p";
       var ar = document.createElement("span"); ar.className = "ar"; ar.textContent = p.ar + " · " + p.fr;
       var h = document.createElement("span"); h.className = "h";
-      bloc.appendChild(ar); bloc.appendChild(h);
+      var aj = document.createElement("span"); aj.className = "aj";
+      bloc.appendChild(ar); bloc.appendChild(h); bloc.appendChild(aj);
       conteneur.appendChild(bloc);
-      lignes[p.cle] = { ligne: bloc, heure: h };
+      lignes[p.cle] = { ligne: bloc, heure: h, aj: aj };
+      (function (pp) {
+        bloc.addEventListener("click", function (e) {
+          if (ecranMode === "consultation") { e.stopPropagation(); modifierAjustement(pp); }
+        });
+      })(p);
     }
   })();
 
@@ -440,8 +477,11 @@
       horairesJour = horairesPriere(now, v.lat, v.lng, CONFIG.fuseau);
       var demain = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       horairesDemain = horairesPriere(demain, v.lat, v.lng, CONFIG.fuseau);
+      var aj = ajustements();
       for (var i = 0; i < PRIERES.length; i++) {
-        lignes[PRIERES[i].cle].heure.textContent = enHeureMinute(horairesJour[PRIERES[i].cle]);
+        var ck = PRIERES[i].cle;
+        lignes[ck].heure.textContent = enHeureMinute(horairesJour[ck]);
+        lignes[ck].aj.textContent = aj[ck] ? "réglage " + (aj[ck] > 0 ? "+" : "") + aj[ck] + " min" : "réglage 0";
       }
       texte("ville", "\uD83D\uDCCD " + v.nom);
     }
@@ -831,11 +871,110 @@
     for (var k = 0; k < c.extra.length && k < 2; k++) { ligneConseil(zone, c.extra[k].fr, c.extra[k].ar, true); }
   }
 
+  /* ================= AGENDA : fêtes à venir et rappels du moment ================= */
+  // Fêtes hégiriennes (date estimée par le calendrier tabulaire, ±1 jour selon l'observation du croissant)
+  var FETES_HIJRI = [
+    { m: 1, j: 1, fr: "Nouvel an de l'Hégire", ar: "رأس السنة الهجرية" },
+    { m: 1, j: 10, fr: "Achoura", ar: "عاشوراء" },
+    { m: 3, j: 12, fr: "Mawlid Ennabaoui", ar: "المولد النبوي الشريف" },
+    { m: 7, j: 1, fr: "Début de Rajab", ar: "بداية شهر رجب" },
+    { m: 7, j: 27, fr: "Isra et Miraj", ar: "الإسراء والمعراج" },
+    { m: 9, j: 1, fr: "Ramadan", ar: "رمضان المبارك" },
+    { m: 10, j: 1, fr: "Aïd el-Fitr", ar: "عيد الفطر" },
+    { m: 12, j: 9, fr: "Jour d'Arafat", ar: "يوم عرفة" },
+    { m: 12, j: 10, fr: "Aïd el-Adha", ar: "عيد الأضحى" }
+  ];
+  // Fêtes nationales algériennes (calendrier grégorien : mois 1-12)
+  var FETES_GREG = [
+    { m: 1, j: 1, fr: "Nouvel an", ar: "رأس السنة الميلادية" },
+    { m: 1, j: 12, fr: "Yennayer", ar: "يناير، رأس السنة الأمازيغية" },
+    { m: 5, j: 1, fr: "Fête du Travail", ar: "عيد العمال" },
+    { m: 7, j: 5, fr: "Fête de l'Indépendance", ar: "عيد الاستقلال" },
+    { m: 11, j: 1, fr: "Anniversaire du 1er Novembre", ar: "عيد الثورة، أول نوفمبر" }
+  ];
+  function joursAr(n) {
+    if (n === 2) { return "يومين"; }
+    if (n >= 3 && n <= 10) { return n + " أيام"; }
+    return n + " يوما";
+  }
+  var cacheFete = "", texteFete = null;
+  function prochaineFete(now) {
+    var cle = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
+    if (cle === cacheFete) { return texteFete; }
+    cacheFete = cle; texteFete = null;
+    for (var d = 0; d < 400; d++) {
+      var jour = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+      var hj = versHijri(jour), trouve = null, approx = false, i;
+      for (i = 0; i < FETES_HIJRI.length && !trouve; i++) { if (FETES_HIJRI[i].m === hj.mois && FETES_HIJRI[i].j === hj.jour) { trouve = FETES_HIJRI[i]; approx = true; } }
+      for (i = 0; i < FETES_GREG.length && !trouve; i++) { if (FETES_GREG[i].m === jour.getMonth() + 1 && FETES_GREG[i].j === jour.getDate()) { trouve = FETES_GREG[i]; } }
+      if (trouve) {
+        var fr, ar;
+        if (d === 0) { fr = "<b>Aujourd'hui :</b> " + trouve.fr; ar = "اليوم: " + trouve.ar; }
+        else if (d === 1) { fr = "<b>Demain :</b> " + trouve.fr; ar = "غدا: " + trouve.ar; }
+        else { fr = "<b>" + trouve.fr + "</b> dans " + d + " jours"; ar = trouve.ar + " بعد " + joursAr(d); }
+        if (approx && d > 0) { fr += " (date estimée)"; }
+        texteFete = { fr: "📅 " + fr, ar: ar };
+        return texteFete;
+      }
+    }
+    return null;
+  }
+
+  function momentDuJour(now) {
+    if (!horairesJour) { return null; }
+    var h = now.getHours() + now.getMinutes() / 60, j = now.getDay(), t = horairesJour;
+    if (j === 5 && h >= 7 && h < t.dhuhr) {
+      return { fr: "🕌 <b>Vendredi :</b> sourate Al-Kahf, ghusl, et partez tôt à la mosquée.", ar: "الجمعة: سورة الكهف، الغسل والتبكير إلى المسجد." };
+    }
+    if (h >= t.fajr && h < 10) { return { fr: "☀︎ <b>Adhkar du matin</b>, avant de commencer la journée.", ar: "أذكار الصباح قبل بداية اليوم." }; }
+    if (h >= t.asr && h < t.maghrib) { return { fr: "🌇 <b>Adhkar du soir</b>, avant le Maghrib.", ar: "أذكار المساء قبل المغرب." }; }
+    var veilleEcole = false;
+    for (var i = 0; i < CONFIG.veillesEcole.length; i++) { if (CONFIG.veillesEcole[i] === j) { veilleEcole = true; } }
+    if (CONFIG.rappelsEnfants && veilleEcole && h >= 20 && h < 21) {
+      return { fr: "🎒 <b>Les enfants :</b> préparez le cartable et les habits de demain.", ar: "الأطفال: حضّروا المحفظة وملابس الغد." };
+    }
+    if (CONFIG.rappelsEnfants && veilleEcole && h >= 21 && h < 22) {
+      return { fr: "🌙 <b>Heure du coucher</b> pour les enfants, avec les adhkar du sommeil.", ar: "وقت نوم الأطفال مع أذكار النوم." };
+    }
+    if (h >= t.maghrib) {
+      var demain = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+      var hd = versHijri(demain);
+      if (hd.jour >= 13 && hd.jour <= 15 && hd.mois !== 9) {
+        return { fr: "🌕 <b>Demain :</b> jour blanc (" + hd.jour + " du mois), jeûne sunna pour qui le souhaite.", ar: "غدا من الأيام البيض، صيام سنة لمن أراد." };
+      }
+      if ((j === 0 || j === 3) && hd.mois !== 9) {
+        return { fr: "🌙 <b>Demain " + (j === 0 ? "lundi" : "jeudi") + " :</b> jeûne sunna pour qui le souhaite.", ar: "غدا " + (j === 0 ? "الإثنين" : "الخميس") + ": صيام سنة لمن أراد." };
+      }
+    }
+    return null;
+  }
+
+  function ligneAgenda(id, contenu) {
+    var el = $(id);
+    var cle = contenu ? contenu.fr + "|" + contenu.ar : "";
+    if (el.getAttribute("data-t") === cle) { return; }
+    el.setAttribute("data-t", cle);
+    el.innerHTML = "";   // contenus : textes fixes de ce fichier + nombres calculés
+    el.style.display = contenu ? "block" : "none";
+    if (!contenu) { return; }
+    var f = document.createElement("div"); f.innerHTML = contenu.fr;
+    var a = document.createElement("span"); a.className = "ar"; a.textContent = contenu.ar;
+    el.appendChild(f); el.appendChild(a);
+  }
+  function majAgenda(now) {
+    var m = momentDuJour(now), f = prochaineFete(now);
+    ligneAgenda("agenda-moment", m);
+    ligneAgenda("agenda-fete", f);
+    $("agenda").style.display = (m || f) ? "block" : "none";
+  }
+
   /* ================= ADHAN =================
      Sur iPad, Safari interdit de jouer un son sans un premier toucher.
-     Il faut donc toucher le bouton « Activer l'adhan » une fois après chaque ouverture de la page. */
+     L'adhan reste activé d'une ouverture à l'autre ; après chaque ouverture de la page,
+     un seul toucher n'importe où sur l'écran suffit pour autoriser le son (un bandeau le rappelle). */
   var audio = $("adhan");
-  var adhanActif = false, dejaJoue = {}, finEcran = 0, fichierEnCours = "";
+  var adhanActif = lireStockage("tableau_adhan") !== "0", sonPret = false;
+  var dejaJoue = {}, finEcran = 0, fichierEnCours = "";
   var testEnCours = false;
 
   function majBouton(texteBouton, classe) {
@@ -845,8 +984,9 @@
     if (b.className !== classe) { b.className = classe; }
   }
   function etatBouton() {
-    if (adhanActif) { majBouton("Adhan activé ✓", "actif"); }
-    else { majBouton("Activer l'adhan", "alerte"); }
+    if (!adhanActif) { majBouton("Adhan désactivé", ""); $("son-banniere").style.display = "none"; return; }
+    if (sonPret) { majBouton("Adhan prêt ✓", "actif"); $("son-banniere").style.display = "none"; }
+    else { majBouton("Activer le son", "alerte"); $("son-banniere").style.display = "block"; }
   }
 
   /* --- Lecture par Web Audio (le lecteur multimédia d'iOS 9 refuse les fichiers du site, code 4).
@@ -868,7 +1008,42 @@
       if (c.resume) { c.resume(); }
     } catch (e) { /* rien */ }
   }
-  document.addEventListener("touchend", deverrouillerAudio, false);
+  // Tout toucher sur l'écran débloque le son et prépare l'adhan en mémoire (prêt à sonner à l'heure).
+  var preparationEnCours = false;
+  function adhanPret() {
+    preparationEnCours = false; sonPret = true; etatBouton();
+    texte("adhan-etat", "Adhan prêt : il sonnera tout seul à l'heure \u2713");
+    setTimeout(function () { if ($("adhan-etat").textContent.indexOf("Adhan prêt") === 0) { texte("adhan-etat", ""); } }, 8000);
+  }
+  function preparerSon() {
+    deverrouillerAudio();
+    if (!adhanActif || sonPret || preparationEnCours) { return; }
+    if (!Contexte) { sonPret = true; etatBouton(); return; }
+    preparationEnCours = true;
+    texte("adhan-etat", "Préparation du son…");
+    chargerTampon(CONFIG.adhanFichier, adhanPret, function () {
+      chargerTampon(CONFIG.adhanSecours, adhanPret, function (raison) {
+        preparationEnCours = false;
+        texte("adhan-etat", "Son impossible : " + raison);
+      });
+    });
+  }
+  document.addEventListener("touchend", preparerSon, false);
+  document.addEventListener("click", preparerSon, false);
+
+  // Toutes les 4 minutes : petit son silencieux pour garder le moteur audio d'iOS éveillé.
+  setInterval(function () {
+    if (!sonPret || !ctxAudio) { return; }
+    try {
+      if (ctxAudio.state === "suspended" && ctxAudio.resume) { ctxAudio.resume(); }
+      var b = ctxAudio.createBuffer(1, 1, 22050), src = ctxAudio.createBufferSource();
+      src.buffer = b; src.connect(ctxAudio.destination);
+      if (src.start) { src.start(0); } else { src.noteOn(0); }
+    } catch (e) { /* rien */ }
+    setTimeout(function () {
+      if (ctxAudio && ctxAudio.state && ctxAudio.state !== "running") { sonPret = false; etatBouton(); }
+    }, 1500);
+  }, 240000);
 
   function chargerTampon(fichier, ok, ko) {
     if (tampons[fichier]) { ok(tampons[fichier]); return; }
@@ -951,6 +1126,28 @@
     }
   }
 
+  /* --- Réglage d'une prière (écran « Horaires ») : enregistré sur l'iPad et partagé via le relais. --- */
+  function modifierAjustement(p) {
+    var a = ajustements(), actuel = a[p.cle] || 0;
+    var rep = window.prompt("Décalage de " + p.fr + " en minutes, pour être à l'heure de votre mosquée (ex. -2 ou 3). Actuel : " + (actuel > 0 ? "+" : "") + actuel, String(actuel));
+    if (rep === null) { return; }
+    var v = parseInt(String(rep).replace(/\s+/g, "").replace(/^\+/, ""), 10);
+    if (!isFinite(v) || v < -30 || v > 30) { texte("ep-aide", "Valeur refusée : choisissez entre -30 et +30 minutes"); return; }
+    var nouveau = {};
+    for (var k in a) { if (a.hasOwnProperty(k)) { nouveau[k] = a[k]; } }
+    nouveau[p.cle] = v;
+    ajustPerso = ajustValide(nouveau);
+    ecrireStockage("tableau_ajust", JSON.stringify(ajustPerso));
+    cacheJour = ""; majPrieres(new Date());
+    texte("ep-aide", p.fr + " réglé à " + (v > 0 ? "+" : "") + v + " min · enregistré sur cet iPad");
+    if (!CONFIG.relaisMaison) { return; }
+    var pin = lirePin(); if (!pin) { return; }
+    demandeSignee(pin, { quoi: "reglage", op: "ajust" }, "reglage-ajust", JSON.stringify(ajustPerso), function (r) {
+      if (r && r.ok && r.ajust) { texte("ep-aide", p.fr + " réglé à " + (v > 0 ? "+" : "") + v + " min · partagé avec Alexa \u2713"); }
+      else if (r && r.erreur) { texte("ep-aide", "Enregistré sur cet iPad · relais : " + String(r.erreur).substring(0, 80)); }
+    });
+  }
+
   /* --- Écran de prière : caché en temps normal, il s'affiche à l'heure de la prière avec l'adhan. --- */
   function ouvrirEcranPriere(mode, priere, now) {
     ecranMode = mode;
@@ -959,12 +1156,13 @@
     var mecque = lieuParCle("mecque"), photo = photoPour(mecque, estJourA(mecque, new Date()), 0);
     if (photo) {
       $("ep-fond").style.backgroundImage = "url(photos/" + photo.f + ".jpg)";
-      texte("ep-credit", creditPhoto(photo));
+      texte("ep-credit", creditPhoto(photo) + " · Adhan de Médine : ejaz215 (Freesound n°33937), CC BY 3.0, raccourci et normalisé");
     }
     if (mode === "adhan") {
       texte("ep-ar", "حان الآن موعد صلاة " + priere.ar);
       texte("ep-fr", "C'est l'heure de la prière : " + priere.fr);
-      texte("ep-aide", adhanActif ? "Touchez l'écran pour arrêter l'adhan" : "Touchez l'écran pour fermer · pour entendre l'adhan, touchez « Activer l'adhan »");
+      texte("ep-aide", (adhanActif && sonPret) ? "Touchez l'écran pour arrêter l'adhan" :
+        (adhanActif ? "Le son n'était pas autorisé : touchez l'écran une fois après chaque ouverture du tableau" : "Touchez l'écran pour fermer · l'adhan est désactivé"));
     } else if (mode === "test") {
       texte("ep-ar", "اختبار الأذان");
       texte("ep-fr", "Test de l'adhan");
@@ -972,8 +1170,9 @@
     } else {
       texte("ep-ar", "مواقيت الصلاة · " + ville().nom);
       texte("ep-fr", texteProchaine);
-      texte("ep-aide", "Touchez l'écran pour fermer");
+      texte("ep-aide", "Touchez une prière pour l'avancer ou la retarder de quelques minutes · touchez ailleurs pour fermer");
     }
+    $("ecran-priere").className = mode === "consultation" ? "consult" : "";
     var n = now || new Date();
     texte("ep-heure", pad2(n.getHours()) + ":" + pad2(n.getMinutes()));
     $("ecran-priere").style.display = "block";
@@ -983,6 +1182,7 @@
     $("ecran-priere").style.display = "none";
     $("ep-fond").style.backgroundImage = "none";   // libère la mémoire de l'image
     ecranMode = ""; prierePrecise = null; finEcran = 0;
+    $("ecran-priere").className = "";
   }
 
   function arreterAdhan() {
@@ -995,8 +1195,9 @@
 
   $("adhan-btn").addEventListener("click", function () {
     deverrouillerAudio();
-    if (adhanActif) { adhanActif = false; arreterAdhan(); etatBouton(); return; }
-    adhanActif = true;
+    if (adhanActif) { adhanActif = false; ecrireStockage("tableau_adhan", "0"); arreterAdhan(); etatBouton(); return; }
+    adhanActif = true; ecrireStockage("tableau_adhan", "1");
+    preparerSon();
     etatBouton();
     // Ce premier toucher « débloque » le son : 3 secondes d'essai, et le son reste prêt en mémoire.
     jouer(CONFIG.adhanFichier, CONFIG.adhanSecours, 3);
@@ -1007,7 +1208,7 @@
   // Bouton « Tester » : affiche l'écran de prière et joue l'adhan en entier, sans attendre l'heure.
   $("adhan-test").addEventListener("click", function () {
     deverrouillerAudio();
-    if (!adhanActif) { adhanActif = true; etatBouton(); }
+    if (!adhanActif) { adhanActif = true; ecrireStockage("tableau_adhan", "1"); etatBouton(); }
     testEnCours = true;
     ouvrirEcranPriere("test", null);
     jouer(CONFIG.adhanFichier, CONFIG.adhanSecours);
@@ -1029,10 +1230,7 @@
         testEnCours = false;
         ouvrirEcranPriere("adhan", p, now);
         finEcran = now.getTime() + CONFIG.ecranPriereMinutes * 60000;
-        if (adhanActif) {
-          if (p.cle === "fajr") { jouer(CONFIG.adhanFajrFichier, CONFIG.adhanFichier); }
-          else { jouer(CONFIG.adhanFichier, CONFIG.adhanSecours); }
-        }
+        if (adhanActif) { jouer(CONFIG.adhanFichier, CONFIG.adhanSecours); }
       }
     }
   }
@@ -1177,6 +1375,10 @@
     appelRelais({ quoi: "etat", lat: v.lat, lng: v.lng }, function (data) {
       if (data && data.meteo && data.meteo.current_weather && data.meteo.daily) { try { afficherMeteo(data.meteo); } catch (e) { /* météo ignorée */ } }
       if (data && data.courses) { afficherCourses(data.courses); }
+      if (data && data.ajust) {
+        var a = ajustValide(data.ajust);
+        if (a && JSON.stringify(a) !== JSON.stringify(ajustPerso)) { ajustPerso = a; ecrireStockage("tableau_ajust", JSON.stringify(a)); cacheJour = ""; }
+      }
       if (data && data.ok) { afficherMaison(data); }
       else if (!$("maison-contenu").firstChild || $("maison-contenu").firstChild.className === "vide") { messageMaison("Maison connectée indisponible pour le moment"); }
     });
@@ -1352,8 +1554,15 @@
       var deja = lireStockage("tableau_maj_tentee");
       var maintenant = new Date().getTime();
       if (deja && deja.split("|")[0] === v && maintenant - parseInt(deja.split("|")[1], 10) < 15 * 60000) { return; }
+      var adresse = window.location.pathname + "?v=" + encodeURIComponent(v);
+      if (adhanActif && sonPret) {
+        // Recharger couperait le son autorisé : on propose la mise à jour au lieu de l'imposer.
+        $("maj-btn").style.display = "block";
+        $("maj-btn").onclick = function () { window.location.replace(adresse); };
+        return;
+      }
       ecrireStockage("tableau_maj_tentee", v + "|" + maintenant);
-      window.location.replace(window.location.pathname + "?v=" + encodeURIComponent(v));
+      window.location.replace(adresse);
     };
     try { xhr.send(); } catch (e) { /* hors ligne */ }
   }
@@ -1366,6 +1575,7 @@
     majMessage(now);
     verifierAdhan(now);
     afficherLieu(now);
+    if (now.getSeconds() === 0 || !$("agenda").getAttribute("data-ok")) { $("agenda").setAttribute("data-ok", "1"); majAgenda(now); }
     if (now.getSeconds() === 0 && now.getMinutes() === 0 && now.getHours() === 17) { majConseils(null); }
   }
 
