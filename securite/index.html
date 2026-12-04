@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sécurité">
+<meta name="referrer" content="no-referrer">
+<!-- Aucune ressource externe : tout est local. 'self' couvre l'API Home Assistant quand la page est servie par Home Assistant. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'">
+<title>Centre de sécurité</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body { background: #070c18; color: #eef2f8; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: rgba(0,0,0,0); -webkit-text-size-adjust: 100%; font-size: 15px; }
+  .btn { display: inline-block; padding: 9px 13px; margin: 3px; border-radius: 10px; background: #1c2840; color: #eef2f8; cursor: pointer; border: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
+  .btn.actif { background: #e3b766; color: #0b1220; font-weight: 600; }
+  .btn.danger { background: #a33a2f; color: #fff; }
+  .btn.ok { background: #2e9e5b; color: #fff; }
+  .btn.petit { padding: 6px 9px; font-size: 13px; }
+  #entete { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; padding: 8px 12px; background: #0d1528; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #entete h1 { font-size: 19px; margin: 0 12px 0 0; font-weight: 600; }
+  #source { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: #3a2d0f; color: #f0c878; margin-right: 10px; }
+  #source.reel { background: #12361f; color: #9fe0b5; }
+  #horloge { font-size: 15px; color: #a9bad3; margin-right: auto; }
+  #page { display: -webkit-flex; display: flex; padding: 10px; }
+  #gauche { -webkit-flex: 62; flex: 62; min-width: 0; margin-right: 10px; }
+  #droite { -webkit-flex: 38; flex: 38; min-width: 0; }
+  .carte { background: #101a2e; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .titre { font-size: 12px; font-weight: 600; color: #a9bad3; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  #grille { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: -4px; }
+  .tuile { width: 50%; box-sizing: border-box; padding: 4px; cursor: pointer; }
+  .cadre { position: relative; background: #000; border-radius: 10px; overflow: hidden; padding-top: 56.25%; }
+  .cadre canvas, .cadre img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+  .cadre .masque { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; background: #141d2e; color: #c9d4e3; text-align: center; padding-top: 22%; font-size: 14px; }
+  .cadre.prive .masque { display: block; }
+  .legende { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 13px; padding: 4px 2px 0 2px; color: #c9d4e3; }
+  .pastille { display: inline-block; width: 9px; height: 9px; border-radius: 5px; background: #2e9e5b; margin-right: 5px; }
+  .pastille.alerte { background: #ff8a7a; }
+  .pastille.off { background: #5d6f88; }
+  .ligne { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; padding: 4px 0; font-size: 14px; }
+  .etat-gros { font-size: 20px; font-weight: 600; }
+  .vert { color: #9fe0b5; } .rouge { color: #ff8a7a; } .gris { color: #8a9bb5; } .or { color: #f0c878; }
+  .scenario { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; cursor: pointer; }
+  .scenario .inter { width: 38px; height: 22px; border-radius: 11px; background: #33415c; position: relative; margin-right: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .scenario .inter:after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 8px; background: #c9d4e3; }
+  .scenario.on .inter { background: #2e9e5b; }
+  .scenario.on .inter:after { left: 19px; background: #fff; }
+  .scenario .txt { font-size: 13px; line-height: 1.3; }
+  #evenements { max-height: 300px; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .ev { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+  .ev img { width: 64px; height: 36px; object-fit: cover; border-radius: 5px; margin-right: 8px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .ev .h { color: #8a9bb5; margin-right: 8px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .ev.alerte .t { color: #ffb3a8; }
+  /* Vue plein écran d'une caméra */
+  .calque { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(4,7,14,0.96); z-index: 20; display: none; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .boite { max-width: 980px; margin: 12px auto; padding: 0 12px; }
+  #vue-cadre { padding-top: 56.25%; }
+  #ptz { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-top: 8px; }
+  .pad { display: inline-block; text-align: center; margin-right: 14px; }
+  .pad .btn { width: 44px; text-align: center; padding: 9px 0; }
+  #toasts { position: fixed; top: 10px; right: 10px; z-index: 40; width: 300px; }
+  .toast { background: #f3f5f9; color: #0b1220; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 6px 22px rgba(0,0,0,0.5); font-size: 13px; }
+  .toast b { display: block; margin-bottom: 2px; }
+  .toast img { width: 100%; border-radius: 8px; margin-top: 6px; }
+  /* Clavier du code porte */
+  #clavier .boite { max-width: 320px; text-align: center; margin-top: 8vh; }
+  #pin-points { font-size: 30px; letter-spacing: 10px; margin: 12px 0; min-height: 40px; }
+  #pin-touches .btn { width: 72px; font-size: 22px; padding: 12px 0; }
+  #pin-msg { min-height: 20px; color: #f0c878; font-size: 14px; }
+  #decouverte-liste .ligne, #reglages .ligne { border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #22304a; color: #c9d4e3; margin: 1px 2px; }
+  .tag.xiaomi { background: #4a2a10; color: #ffcf9e; } .tag.onvif { background: #10324a; color: #9ed4ff; } .tag.rtsp { background: #2a1a4a; color: #d0b8ff; } .tag.ha { background: #12361f; color: #9fe0b5; }
+  .note { font-size: 12px; color: #8a9bb5; line-height: 1.4; }
+  input.champ { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #33415c; background: #0b1220; color: #eef2f8; font-size: 14px; margin: 4px 0; -webkit-user-select: text; user-select: text; }
+  @media (max-width: 760px), (orientation: portrait) {
+    #page { -webkit-flex-direction: column; flex-direction: column; }
+    #gauche { margin-right: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="entete">
+  <h1>&#128737; Centre de sécurité</h1>
+  <span id="source">SIMULATION</span>
+  <span id="horloge"></span>
+  <span class="btn petit" data-mode="presence">&#127968; Présent</span>
+  <span class="btn petit" data-mode="absent">&#128682; Absent</span>
+  <span class="btn petit" data-mode="nuit">&#127769; Nuit</span>
+  <span class="btn petit" id="btn-confid">&#128065; Confidentialité</span>
+  <span class="btn petit" id="btn-decouverte">&#128269; Découverte</span>
+  <span class="btn petit" id="btn-reglages">&#9881; Réglages</span>
+</div>
+<div id="page">
+  <div id="gauche">
+    <div class="carte"><div class="titre">Caméras <span id="nb-cam"></span></div><div id="grille"></div></div>
+    <div class="carte" id="carte-simu">
+      <div class="titre">Simulation (tests sans appareils réels)</div>
+      <span class="btn petit" data-simu="personne">&#128694; Personne à l'entrée</span>
+      <span class="btn petit" data-simu="sonnette">&#128276; Sonnette</span>
+      <span class="btn petit" data-simu="porte">&#128682; Ouvrir / fermer la porte</span>
+      <span class="btn petit" data-simu="jardin">&#127795; Mouvement jardin</span>
+      <span class="btn petit" data-simu="depart">&#128099; Tout le monde part</span>
+      <span class="btn petit" data-simu="retour">&#127968; Retour à la maison</span>
+      <span class="btn petit" id="btn-auto">&#9201; Événements aléatoires : non</span>
+    </div>
+  </div>
+  <div id="droite">
+    <div class="carte">
+      <div class="titre">Porte d'entrée</div>
+      <div class="ligne"><span id="porte-verrou" class="etat-gros"></span><span id="porte-contact"></span></div>
+      <div class="ligne"><span class="gris" id="porte-detail"></span></div>
+      <span class="btn ok" id="btn-ouvrir">&#128275; Ouvrir (code)</span>
+      <span class="btn" id="btn-verrouiller">&#128274; Verrouiller</span>
+    </div>
+    <div class="carte">
+      <div class="titre">Présence</div>
+      <div class="ligne"><span>Personnes à la maison</span><span class="etat-gros" id="pres-maison"></span></div>
+      <div id="pres-cams" class="note"></div>
+    </div>
+    <div class="carte"><div class="titre">Scénarios automatiques</div><div id="scenarios"></div></div>
+    <div class="carte">
+      <div class="titre">Événements
+        <span style="float:right">
+          <span class="btn petit actif" data-filtre="tout">Tout</span><span class="btn petit" data-filtre="personne">Personnes</span><span class="btn petit" data-filtre="porte">Porte</span>
+        </span>
+      </div>
+      <div id="evenements"></div>
+    </div>
+  </div>
+</div>
+
+<div id="vue" class="calque"><div class="boite">
+  <div class="ligne"><span class="etat-gros" id="vue-nom"></span><span class="btn" id="vue-fermer">&#10005; Fermer</span></div>
+  <div class="cadre" id="vue-cadre"><div class="masque">&#128274; Mode confidentialité : caméra coupée</div></div>
+  <div id="ptz">
+    <div class="pad" id="pad-ptz">
+      <div><span class="btn" data-ptz="haut">&#9650;</span></div>
+      <div><span class="btn" data-ptz="gauche">&#9664;</span><span class="btn" data-ptz="centre">&#9679;</span><span class="btn" data-ptz="droite">&#9654;</span></div>
+      <div><span class="btn" data-ptz="bas">&#9660;</span></div>
+    </div>
+    <div>
+      <span class="btn" data-ptz="zoomplus">&#128269;+</span><span class="btn" data-ptz="zoommoins">&#128269;&minus;</span><br>
+      <span class="btn petit" data-preset="1">Position 1</span><span class="btn petit" data-preset="2">Position 2</span><span class="btn petit" data-preset="3">Position 3</span><br>
+      <span class="btn" id="btn-ecouter">&#128264; Écouter</span><span class="btn" id="btn-parler">&#127908; Parler</span><span class="btn" id="btn-photo">&#128247; Photo</span>
+    </div>
+  </div>
+  <div class="note" id="vue-info"></div>
+</div></div>
+
+<div id="clavier" class="calque"><div class="boite">
+  <div class="etat-gros" id="pin-titre">Code de la porte</div>
+  <div id="pin-points"></div>
+  <div id="pin-touches"></div>
+  <div id="pin-msg"></div>
+</div></div>
+
+<div id="decouverte" class="calque"><div class="boite">
+  <div class="ligne"><span class="etat-gros">Découverte des équipements</span><span class="btn" data-fermer="decouverte">&#10005; Fermer</span></div>
+  <div class="note" id="decouverte-info"></div>
+  <div id="decouverte-liste"></div>
+</div></div>
+
+<div id="reglages" class="calque"><div class="boite">
+  <div class="ligne"><span class="etat-gros">Réglages</span><span class="btn" data-fermer="reglages">&#10005; Fermer</span></div>
+  <div class="carte">
+    <div class="titre">Source des données</div>
+    <span class="btn" data-source="simulation">Simulation</span><span class="btn" data-source="ha">Home Assistant (local)</span>
+    <div class="note" id="reg-source-info"></div>
+  </div>
+  <div class="carte">
+    <div class="titre">Home Assistant (mode réel)</div>
+    <div class="note">Jeton d'accès longue durée d'un utilisateur Home Assistant dédié (non administrateur). Il reste enregistré sur cet appareil uniquement.</div>
+    <input class="champ" id="reg-jeton" type="password" autocomplete="off" placeholder="Jeton Home Assistant (laisser vide pour ne pas changer)">
+    <input class="champ" id="reg-serrure" placeholder="Entité serrure (ex. lock.porte_entree)">
+    <input class="champ" id="reg-contact" placeholder="Capteur d'ouverture de porte (ex. binary_sensor.porte_entree)">
+    <input class="champ" id="reg-notify" placeholder="Service de notification (ex. notify.mobile_app_iphone_omar)">
+    <input class="champ" id="reg-interieures" placeholder="Caméras intérieures, séparées par des virgules (coupées en mode confidentialité)">
+    <span class="btn ok" id="reg-enregistrer">Enregistrer</span><span class="btn" id="reg-test-notif">Envoyer une notification de test</span>
+    <div class="note" id="reg-msg"></div>
+  </div>
+  <div class="carte">
+    <div class="titre">Code de la porte</div>
+    <span class="btn" id="reg-code">Changer le code</span>
+    <div class="note">Le code est demandé à chaque ouverture. Après 3 codes faux, l'ouverture est bloquée 5 minutes. Le code n'est jamais enregistré en clair.</div>
+  </div>
+</div></div>
+
+<div id="toasts"></div>
+
+<script>
+(function () {
+  "use strict";
+  /* =========================================================================
+     Centre de sécurité de la maison — ES5 (compatible iPad iOS 9).
+     Deux sources interchangeables, même interface :
+       - SIMULATION : tout fonctionne sans aucun appareil (tests).
+       - HOME ASSISTANT (local) : la page doit être servie par Home Assistant
+         (dossier /config/www/securite/ → http://<ha>:8123/local/securite/index.html)
+         pour que les flux vidéo et les commandes restent sur le réseau de la maison.
+     ========================================================================= */
+  var CONFIG = {
+    joursNuit: { debut: 22, fin: 6 },
+    reverrouillageSecondes: 30,
+    essaisCodeMax: 3,
+    blocageCodeMinutes: 5,
+    rafraichissementImageMs: 3000,
+    rafraichissementEtatMs: 4000,
+    maxEvenements: 60
+  };
+
+  /* ---------- outils ---------- */
+  function $(id) { return document.getElementById(id); }
+  function txt(id, t) { var e = $(id); if (e && e.textContent !== t) { e.textContent = t; } }
+  function el(tag, cls, t) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (t !== undefined) { e.textContent = t; } return e; }
+  function lire(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function ecrire(k, v) { try { if (v === null) { window.localStorage.removeItem(k); } else { window.localStorage.setItem(k, v); } } catch (e) { /* navigation privée */ } }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function heure(d) { d = d || new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()); }
+  function chaque(liste, f) { for (var i = 0; i < liste.length; i++) { f(liste[i], i); } }
+  function surClic(selecteur, f) { var l = document.querySelectorAll(selecteur); chaque(l, function (e) { e.addEventListener("click", function (ev) { f(e, ev); }); }); }
+
+  /* ---------- SHA-256 (pour ne jamais stocker le code de la porte en clair) ---------- */
+  function sha256Hex(t) {
+    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var u = unescape(encodeURIComponent(t)), m = [], i, j;
+    for (i = 0; i < u.length; i++) { m.push(u.charCodeAt(i)); }
+    var lb = m.length * 8; m.push(0x80); while (m.length % 64 !== 56) { m.push(0); }
+    m.push(0, 0, 0, 0, (lb >>> 24) & 255, (lb >>> 16) & 255, (lb >>> 8) & 255, lb & 255);
+    var w = new Array(64);
+    function r(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (i = 0; i < m.length; i += 64) {
+      for (j = 0; j < 16; j++) { w[j] = (m[i + 4 * j] << 24) | (m[i + 4 * j + 1] << 16) | (m[i + 4 * j + 2] << 8) | m[i + 4 * j + 3]; }
+      for (j = 16; j < 64; j++) { w[j] = (w[j - 16] + (r(w[j - 15], 7) ^ r(w[j - 15], 18) ^ (w[j - 15] >>> 3)) + w[j - 7] + (r(w[j - 2], 17) ^ r(w[j - 2], 19) ^ (w[j - 2] >>> 10))) | 0; }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        var t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + w[j]) | 0;
+        var t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var s = ""; for (i = 0; i < 8; i++) { s += ("00000000" + (H[i] >>> 0).toString(16)).slice(-8); }
+    return s;
+  }
+
+  /* ---------- état commun ---------- */
+  var etat = {
+    mode: lire("secu_mode") || "presence",          // presence | absent | nuit
+    confid: lire("secu_confid") === "1",
+    cams: [],                                         // {id, nom, interieure, ptz, audio, protocoles[], personne, mouvement, pan, tilt, zoom, actif}
+    porte: { verrouillee: true, ouverte: false, batterie: 86, derniere: "" },
+    maison: 3,
+    evenements: [],
+    filtre: "tout",
+    camVue: null
+  };
+  var SCENARIOS = [
+    { id: "absent_personne", texte: "Mode Absent : personne détectée par une caméra → notification avec photo" },
+    { id: "nuit_porte", texte: "Mode Nuit : porte ouverte → notification et affichage de la caméra d'entrée" },
+    { id: "sonnette", texte: "Sonnette → notification et affichage de la caméra d'entrée" },
+    { id: "reverrouillage", texte: "Reverrouillage automatique de la porte 30 s après ouverture (porte refermée)" },
+    { id: "depart", texte: "Plus personne à la maison → passage en mode Absent" },
+    { id: "retour", texte: "Retour d'un membre de la famille → mode Présent" },
+    { id: "confid_auto", texte: "Confidentialité automatique : caméras intérieures coupées quand la famille est là (mode Présent)" }
+  ];
+  var scenariosActifs = {};
+  (function () { var s = {}; try { s = JSON.parse(lire("secu_scenarios") || "{}") || {}; } catch (e) { s = {}; }
+    chaque(SCENARIOS, function (sc) { scenariosActifs[sc.id] = s[sc.id] !== false; }); })();
+
+  var reglages = {};
+  try { reglages = JSON.parse(lire("secu_reglages") || "{}") || {}; } catch (e) { reglages = {}; }
+
+  /* ---------- source : simulation ou Home Assistant local ---------- */
+  var surSiteDistant = /github\.io$/.test(location.hostname) || location.protocol === "file:";
+  var source = (lire("secu_source") === "ha" && !surSiteDistant) ? "ha" : "simulation";
+
+  /* =========================== ÉVÉNEMENTS & NOTIFICATIONS =========================== */
+  function evenement(type, texte, cam, niveau, image) {
+    etat.evenements.unshift({ h: heure(), type: type, texte: texte, cam: cam || "", niveau: niveau || "info", image: image || "" });
+    if (etat.evenements.length > CONFIG.maxEvenements) { etat.evenements.length = CONFIG.maxEvenements; }
+    // seules les 10 dernières photos sont gardées en mémoire (vieil iPad)
+    for (var i = 10; i < etat.evenements.length; i++) { etat.evenements[i].image = ""; }
+    afficherEvenements();
+  }
+  function afficherEvenements() {
+    var zone = $("evenements"); zone.innerHTML = "";
+    chaque(etat.evenements, function (ev) {
+      if (etat.filtre !== "tout" && ev.type !== etat.filtre) { return; }
+      var l = el("div", "ev" + (ev.niveau === "alerte" ? " alerte" : ""));
+      if (ev.image) { var im = el("img"); im.src = ev.image; l.appendChild(im); }
+      l.appendChild(el("span", "h", ev.h)); l.appendChild(el("span", "t", ev.texte));
+      zone.appendChild(l);
+    });
+    if (!zone.firstChild) { zone.appendChild(el("div", "note", "Aucun événement.")); }
+  }
+  function notifier(titre, corps, image) {
+    var t = el("div", "toast"); t.appendChild(el("b", "", "📱 " + titre)); t.appendChild(document.createTextNode(corps));
+    if (image) { var im = el("img"); im.src = image; t.appendChild(im); }
+    t.appendChild(el("div", "note", source === "simulation" ? "Notification simulée (iPhone)" : "Envoyée par Home Assistant"));
+    $("toasts").insertBefore(t, $("toasts").firstChild);
+    setTimeout(function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, 9000);
+    if (source === "ha") { ha.notifier(titre, corps); }
+  }
+
+  /* =========================== SIMULATION =========================== */
+  var sim = {
+    auto: false,
+    demarrer: function () {
+      etat.cams = [
+        { id: "entree", nom: "Entrée", interieure: false, ptz: true, audio: true, protocoles: ["xiaomi", "onvif", "rtsp"], decor: "entree" },
+        { id: "salon", nom: "Salon", interieure: true, ptz: true, audio: true, protocoles: ["xiaomi"], decor: "salon" },
+        { id: "jardin", nom: "Jardin", interieure: false, ptz: false, audio: false, protocoles: ["xiaomi", "rtsp"], decor: "jardin" },
+        { id: "garage", nom: "Garage", interieure: false, ptz: true, audio: true, protocoles: ["onvif", "rtsp"], decor: "garage" }
+      ];
+      chaque(etat.cams, function (c) { c.personne = 0; c.mouvement = 0; c.pan = 0; c.tilt = 0; c.zoom = 1; c.actif = true; c.x = 0.2; });
+      evenement("systeme", "Centre de sécurité démarré en simulation (4 caméras, 1 serrure)");
+    },
+    /* actions venant de l'interface */
+    deverrouiller: function (code, rappel) { setTimeout(function () { etat.porte.verrouillee = false; rappel(true); }, 400); },
+    verrouiller: function (rappel) { setTimeout(function () { etat.porte.verrouillee = true; rappel(true); }, 300); },
+    ptz: function (cam, ordre) {
+      if (ordre === "gauche") { cam.pan = Math.max(-1, cam.pan - 0.2); }
+      if (ordre === "droite") { cam.pan = Math.min(1, cam.pan + 0.2); }
+      if (ordre === "haut") { cam.tilt = Math.max(-1, cam.tilt - 0.2); }
+      if (ordre === "bas") { cam.tilt = Math.min(1, cam.tilt + 0.2); }
+      if (ordre === "zoomplus") { cam.zoom = Math.min(3, cam.zoom + 0.25); }
+      if (ordre === "zoommoins") { cam.zoom = Math.max(1, cam.zoom - 0.25); }
+      if (ordre === "centre") { cam.pan = 0; cam.tilt = 0; cam.zoom = 1; }
+    },
+    preset: function (cam, n) { var p = { 1: [0, 0, 1], 2: [-0.8, 0.2, 1.5], 3: [0.8, -0.2, 2] }[n]; cam.pan = p[0]; cam.tilt = p[1]; cam.zoom = p[2]; },
+    confidentialite: function () { /* en simulation, l'interface coupe les flux */ },
+    /* événements simulés */
+    declencher: function (quoi) {
+      var entree = camParId("entree"), jardin = camParId("jardin");
+      if (quoi === "personne") { entree.personne = 1; entree.x = 0.05; entree.mouvement = 1; detection(entree); setTimeout(function () { entree.personne = 0; entree.mouvement = 0; }, 15000); }
+      if (quoi === "sonnette") { evenement("porte", "Sonnette à l'entrée", "entree", "alerte", photo(entree)); appliquerScenarios("sonnette", { cam: entree }); }
+      if (quoi === "porte") { changerContact(!etat.porte.ouverte); }
+      if (quoi === "jardin") { jardin.mouvement = 1; jardin.personne = 1; jardin.x = 0.8; detection(jardin); setTimeout(function () { jardin.mouvement = 0; jardin.personne = 0; }, 12000); }
+      if (quoi === "depart") { changerPresence(0); }
+      if (quoi === "retour") { changerPresence(Math.max(1, etat.maison)); if (etat.maison === 0) { changerPresence(2); } }
+    },
+    tic: function () {
+      if (!sim.auto || Math.random() > 0.08) { return; }
+      var choix = ["personne", "jardin", "sonnette", "porte"][Math.floor(Math.random() * 4)];
+      sim.declencher(choix);
+      if (choix === "porte") { setTimeout(function () { if (etat.porte.ouverte) { changerContact(false); } }, 8000); }
+    }
+  };
+
+  /* Dessin d'une image de caméra simulée (canvas) */
+  function estNuit() { var h = new Date().getHours(); return h >= 19 || h < 7; }
+  function dessinerSim(cam, canvas) {
+    var ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, nuit = estNuit();
+    ctx.save();
+    ctx.fillStyle = nuit ? "#1b2430" : "#8fb7d9"; ctx.fillRect(0, 0, W, H);
+    ctx.translate(W / 2, H / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-W / 2 - cam.pan * W * 0.25, -H / 2 - cam.tilt * H * 0.2);
+    ctx.fillStyle = nuit ? "#2a3038" : "#9a8f7a"; ctx.fillRect(-W, H * 0.62, W * 3, H);           // sol
+    if (cam.decor === "entree") { ctx.fillStyle = nuit ? "#4a4038" : "#c9b89a"; ctx.fillRect(W * 0.3, H * 0.15, W * 0.4, H * 0.5); ctx.fillStyle = etat.porte.ouverte ? "#111" : (nuit ? "#3a2a1a" : "#6b4a2a"); ctx.fillRect(W * 0.43, H * 0.3, W * 0.14, H * 0.35); }
+    if (cam.decor === "salon") { ctx.fillStyle = nuit ? "#2a3a4a" : "#6a7f99"; ctx.fillRect(W * 0.15, H * 0.45, W * 0.45, H * 0.18); ctx.fillStyle = nuit ? "#333" : "#d8d2c4"; ctx.fillRect(W * 0.7, H * 0.25, W * 0.18, H * 0.3); }
+    if (cam.decor === "jardin") { ctx.fillStyle = nuit ? "#1d3324" : "#4f8a4f"; ctx.beginPath(); ctx.arc(W * 0.25, H * 0.4, H * 0.18, 0, 6.3); ctx.fill(); ctx.fillStyle = nuit ? "#2b2015" : "#6b4a2a"; ctx.fillRect(W * 0.24, H * 0.5, W * 0.02, H * 0.15); }
+    if (cam.decor === "garage") { ctx.fillStyle = nuit ? "#222b35" : "#5a6a7a"; ctx.fillRect(W * 0.3, H * 0.45, W * 0.38, H * 0.16); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(W * 0.36, H * 0.62, H * 0.05, 0, 6.3); ctx.arc(W * 0.62, H * 0.62, H * 0.05, 0, 6.3); ctx.fill(); }
+    if (cam.personne) {
+      cam.x = (cam.x + 0.01) % 1;
+      var px = W * (0.1 + cam.x * 0.8), py = H * 0.42;
+      ctx.fillStyle = nuit ? "#9aa" : "#2d2d3a"; ctx.beginPath(); ctx.arc(px, py, H * 0.04, 0, 6.3); ctx.fill(); ctx.fillRect(px - H * 0.04, py + H * 0.05, H * 0.08, H * 0.16);
+      ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2 / cam.zoom; ctx.strokeRect(px - H * 0.07, py - H * 0.07, H * 0.14, H * 0.32);
+      ctx.fillStyle = "#ffd24a"; ctx.font = (11 / cam.zoom) + "px sans-serif"; ctx.fillText("Personne 92%", px - H * 0.07, py - H * 0.09);
+    }
+    ctx.restore();
+    if (nuit) { ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(0, 0, W, H); }
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, H - 18, W, 18);
+    ctx.fillStyle = "#fff"; ctx.font = "11px sans-serif";
+    ctx.fillText(cam.nom + "  " + new Date().toLocaleDateString("fr-FR") + " " + heure() + (nuit ? "  IR" : "") + "  SIMULATION", 6, H - 5);
+    if (cam.mouvement) { ctx.fillStyle = "#ff5a4a"; ctx.beginPath(); ctx.arc(W - 12, 12, 6, 0, 6.3); ctx.fill(); }
+  }
+  function photo(cam) {
+    if (source !== "simulation") { return ""; }
+    var c = document.createElement("canvas"); c.width = 320; c.height = 180; dessinerSim(cam, c);
+    try { return c.toDataURL("image/jpeg", 0.6); } catch (e) { return ""; }
+  }
+
+  /* =========================== HOME ASSISTANT (local) =========================== */
+  var ha = {
+    jeton: function () { return lire("secu_ha_jeton") || ""; },
+    appel: function (methode, chemin, corps, rappel) {
+      var x = new XMLHttpRequest();
+      x.open(methode, chemin, true);   // même origine uniquement : la page est servie par Home Assistant
+      x.setRequestHeader("Authorization", "Bearer " + ha.jeton());
+      x.setRequestHeader("Content-Type", "application/json");
+      x.onreadystatechange = function () {
+        if (x.readyState !== 4) { return; }
+        var d = null; try { d = JSON.parse(x.responseText); } catch (e) { d = null; }
+        if (rappel) { rappel(x.status >= 200 && x.status < 300, d, x.status); }
+      };
+      x.send(corps ? JSON.stringify(corps) : null);
+    },
+    service: function (domaine, nom, donnees, rappel) { ha.appel("POST", "/api/services/" + domaine + "/" + nom, donnees, rappel || function (ok, d, s) { if (!ok) { evenement("systeme", "Home Assistant a refusé " + domaine + "." + nom + " (code " + s + ")", "", "alerte"); } }); },
+    etats: {},
+    demarrer: function () {
+      if (!ha.jeton()) { evenement("systeme", "Mode Home Assistant : ajoutez le jeton dans Réglages", "", "alerte"); return; }
+      ha.lire(true);
+      setInterval(function () { ha.lire(false); }, CONFIG.rafraichissementEtatMs);
+    },
+    lire: function (premier) {
+      ha.appel("GET", "/api/states", null, function (ok, liste, s) {
+        if (!ok || !liste) { if (premier) { evenement("systeme", "Connexion à Home Assistant impossible (code " + s + ")", "", "alerte"); } return; }
+        var nouveaux = {}; chaque(liste, function (e) { nouveaux[e.entity_id] = e; });
+        if (premier) { ha.construireCams(nouveaux); construireGrille(); evenement("systeme", "Connecté à Home Assistant : " + etat.cams.length + " caméra(s)"); }
+        ha.comparer(ha.etats, nouveaux, premier);
+        ha.etats = nouveaux;
+        afficherTout();
+      });
+    },
+    construireCams: function (e) {
+      var choisies = (lire("secu_cams") || "").split(","), interieures = (reglages.interieures || "").split(",");
+      etat.cams = [];
+      for (var id in e) {
+        if (!e.hasOwnProperty(id) || id.indexOf("camera.") !== 0) { continue; }
+        if (choisies[0] && choisies.indexOf(id) < 0) { continue; }
+        var a = e[id].attributes || {};
+        etat.cams.push({ id: id, nom: a.friendly_name || id, interieure: interieures.indexOf(id) >= 0, ptz: true, audio: false,
+          protocoles: ["ha"], personne: 0, mouvement: 0, pan: 0, tilt: 0, zoom: 1, actif: e[id].state !== "unavailable" });
+      }
+    },
+    comparer: function (avant, apres, premier) {
+      var serrure = reglages.serrure, contact = reglages.contact, nbMaison = 0;
+      for (var id in apres) {
+        if (!apres.hasOwnProperty(id)) { continue; }
+        var n = apres[id], a = avant[id], cls = (n.attributes || {}).device_class;
+        if (id.indexOf("person.") === 0 && n.state === "home") { nbMaison++; }
+        if (premier || !a || a.state === n.state) { continue; }
+        if (id.indexOf("binary_sensor.") === 0 && n.state === "on" && (cls === "occupancy" || cls === "presence" || cls === "motion")) {
+          var cam = ha.camLiee(id); if (cam) { cam.mouvement = 1; cam.personne = cls !== "motion" ? 1 : 0; detection(cam); }
+          else { evenement("personne", ((n.attributes || {}).friendly_name || id) + " : détection", "", "info"); }
+        }
+        if (id.indexOf("binary_sensor.") === 0 && n.state === "off" && (cls === "occupancy" || cls === "presence" || cls === "motion")) { var c2 = ha.camLiee(id); if (c2) { c2.mouvement = 0; c2.personne = 0; } }
+      }
+      if (serrure && apres[serrure]) {
+        var v = apres[serrure].state === "locked";
+        if (!premier && v !== etat.porte.verrouillee) { evenement("porte", v ? "Porte verrouillée" : "Porte déverrouillée", "", v ? "info" : "alerte"); }
+        etat.porte.verrouillee = v; etat.porte.batterie = (apres[serrure].attributes || {}).battery_level || etat.porte.batterie;
+      }
+      if (contact && apres[contact]) {
+        var o = apres[contact].state === "on";
+        if (!premier && o !== etat.porte.ouverte) { changerContact(o); } else { etat.porte.ouverte = o; }
+      }
+      if (nbMaison !== etat.maison && !premier) { changerPresence(nbMaison); } else if (premier) { etat.maison = nbMaison; }
+    },
+    camLiee: function (capteur) {   // binary_sensor.entree_presence → camera.entree…
+      var base = capteur.replace("binary_sensor.", "").split("_")[0];
+      for (var i = 0; i < etat.cams.length; i++) { if (etat.cams[i].id.indexOf(base) >= 0) { return etat.cams[i]; } }
+      return null;
+    },
+    imageUrl: function (cam, flux) {
+      var e = ha.etats[cam.id], jeton = e && e.attributes ? e.attributes.access_token : "";
+      if (!jeton) { return ""; }
+      return (flux ? "/api/camera_proxy_stream/" : "/api/camera_proxy/") + encodeURIComponent(cam.id) + "?token=" + encodeURIComponent(jeton) + "&t=" + new Date().getTime();
+    },
+    deverrouiller: function (code, rappel) {
+      if (!reglages.serrure) { rappel(false, "Entité serrure non réglée"); return; }
+      var d = { entity_id: reglages.serrure }; if (code) { d.code = code; }
+      ha.service("lock", "unlock", d, function (ok, r, s) { rappel(ok, ok ? "" : "refus Home Assistant (code " + s + ")"); });
+    },
+    verrouiller: function (rappel) {
+      if (!reglages.serrure) { rappel(false); return; }
+      ha.service("lock", "lock", { entity_id: reglages.serrure }, function (ok) { rappel(ok); });
+    },
+    ptz: function (cam, ordre) {   // intégration ONVIF de Home Assistant (service onvif.ptz)
+      var d = { entity_id: cam.id, move_mode: "ContinuousMove", continuous_duration: 0.5 };
+      if (ordre === "gauche") { d.pan = "LEFT"; } if (ordre === "droite") { d.pan = "RIGHT"; }
+      if (ordre === "haut") { d.tilt = "UP"; } if (ordre === "bas") { d.tilt = "DOWN"; }
+      if (ordre === "zoomplus") { d.zoom = "ZOOM_IN"; } if (ordre === "zoommoins") { d.zoom = "ZOOM_OUT"; }
+      if (ordre === "centre") { d = { entity_id: cam.id, move_mode: "GotoPreset", preset: "1" }; }
+      ha.service("onvif", "ptz", d);
+    },
+    preset: function (cam, n) { ha.service("onvif", "ptz", { entity_id: cam.id, move_mode: "GotoPreset", preset: String(n) }); },
+    confidentialite: function (actif) {
+      if (ha.etats["input_boolean.mode_confidentialite"]) { ha.service("input_boolean", actif ? "turn_on" : "turn_off", { entity_id: "input_boolean.mode_confidentialite" }); }
+      chaque(etat.cams, function (c) { if (c.interieure) { ha.service("camera", actif ? "turn_off" : "turn_on", { entity_id: c.id }, function () {}); } });
+    },
+    mode: function (m) { if (ha.etats["input_select.mode_maison"]) { ha.service("input_select", "select_option", { entity_id: "input_select.mode_maison", option: m }); } },
+    notifier: function (titre, corps) {
+      var s = String(reglages.notify || "");
+      if (!/^notify\.[a-z0-9_]{1,80}$/.test(s)) { return; }
+      ha.service("notify", s.substring(7), { title: titre, message: corps });
+    }
+  };
+
+  function src() { return source === "ha" ? ha : sim; }
+  function camParId(id) { for (var i = 0; i < etat.cams.length; i++) { if (etat.cams[i].id === id) { return etat.cams[i]; } } return null; }
+
+  /* =========================== RÈGLES & SCÉNARIOS =========================== */
+  function camVisible(cam) { return !(etat.confid && cam.interieure); }
+  function detection(cam) {
+    if (!camVisible(cam)) { return; }   // mode confidentialité : rien n'est enregistré pour les caméras intérieures
+    var img = photo(cam);
+    evenement("personne", (cam.personne ? "Personne détectée" : "Mouvement") + " : " + cam.nom, cam.id, etat.mode === "absent" ? "alerte" : "info", img);
+    appliquerScenarios("personne", { cam: cam, image: img });
+  }
+  function changerContact(ouverte) {
+    etat.porte.ouverte = ouverte;
+    evenement("porte", ouverte ? "Porte ouverte" : "Porte fermée", "entree", ouverte && etat.mode !== "presence" ? "alerte" : "info");
+    appliquerScenarios(ouverte ? "porte_ouverte" : "porte_fermee", {});
+    afficherTout();
+  }
+  function changerPresence(n) {
+    var avant = etat.maison; etat.maison = n;
+    evenement("systeme", "Présence : " + n + " personne(s) à la maison");
+    if (avant > 0 && n === 0) { appliquerScenarios("depart", {}); }
+    if (avant === 0 && n > 0) { appliquerScenarios("retour", {}); }
+    appliquerScenarios("presence", {});
+    afficherTout();
+  }
+  var minuterieReverrou = null;
+  function appliquerScenarios(declencheur, ctx) {
+    var entree = camParId("entree") || etat.cams[0];
+    if (declencheur === "personne" && scenariosActifs.absent_personne && etat.mode === "absent") {
+      notifier("Alerte : personne détectée", ctx.cam.nom + " à " + heure().substring(0, 5), ctx.image);
+    }
+    if (declencheur === "porte_ouverte" && scenariosActifs.nuit_porte && etat.mode === "nuit") {
+      notifier("Porte ouverte la nuit", "La porte d'entrée vient de s'ouvrir.", photo(entree)); if (entree) { ouvrirVue(entree.id); }
+    }
+    if (declencheur === "sonnette" && scenariosActifs.sonnette) {
+      notifier("On sonne à la porte", "Quelqu'un est à l'entrée.", photo(entree)); if (entree) { ouvrirVue(entree.id); }
+    }
+    if (declencheur === "porte_fermee" && scenariosActifs.reverrouillage && !etat.porte.verrouillee) { programmerReverrouillage(); }
+    if (declencheur === "depart" && scenariosActifs.depart && etat.mode !== "absent") { changerMode("absent", "automatique : plus personne à la maison"); }
+    if (declencheur === "retour" && scenariosActifs.retour && etat.mode === "absent") { changerMode("presence", "automatique : retour à la maison"); }
+    if (declencheur === "presence" || declencheur === "mode") {
+      if (scenariosActifs.confid_auto) { var voulu = etat.mode === "presence" && etat.maison > 0; if (voulu !== etat.confid) { changerConfid(voulu, "automatique"); } }
+    }
+  }
+  function programmerReverrouillage() {
+    if (minuterieReverrou) { clearTimeout(minuterieReverrou); }
+    minuterieReverrou = setTimeout(function () {
+      minuterieReverrou = null;
+      if (!etat.porte.ouverte && !etat.porte.verrouillee) { src().verrouiller(function (ok) { if (ok) { etat.porte.verrouillee = true; evenement("porte", "Porte reverrouillée automatiquement"); afficherTout(); } }); }
+    }, CONFIG.reverrouillageSecondes * 1000);
+  }
+  function changerMode(m, pourquoi) {
+    if (m === etat.mode) { return; }
+    etat.mode = m; ecrire("secu_mode", m);
+    evenement("systeme", "Mode " + { presence: "Présent", absent: "Absent", nuit: "Nuit" }[m] + (pourquoi ? " (" + pourquoi + ")" : ""));
+    if (source === "ha") { ha.mode(m); }
+    appliquerScenarios("mode", {});
+    afficherTout();
+  }
+  function changerConfid(actif, pourquoi) {
+    etat.confid = actif; ecrire("secu_confid", actif ? "1" : "0");
+    evenement("systeme", "Mode confidentialité " + (actif ? "activé : caméras intérieures coupées" : "désactivé") + (pourquoi ? " (" + pourquoi + ")" : ""));
+    src().confidentialite(actif);
+    afficherTout();
+  }
+
+  /* =========================== CODE DE LA PORTE =========================== */
+  var pin = { saisie: "", but: "", premier: "", rappel: null };
+  function codeEnregistre() { return lire("secu_code_empreinte"); }
+  function empreinte(code) { var sel = lire("secu_code_sel"); if (!sel) { sel = String(Math.random()).substring(2) + new Date().getTime(); ecrire("secu_code_sel", sel); } return sha256Hex(sel + "|" + code); }
+  function bloqueJusqua() { return parseInt(lire("secu_code_blocage") || "0", 10) || 0; }
+  function demanderCode(but, rappel) {
+    if (bloqueJusqua() > new Date().getTime()) { evenement("porte", "Ouverture refusée : trop de codes faux, réessayez plus tard", "", "alerte"); alerteMsg("Bloqué : trop de codes faux. Réessayez dans quelques minutes."); return; }
+    pin.saisie = ""; pin.but = codeEnregistre() ? but : "creer"; pin.premier = ""; pin.rappel = rappel;
+    txt("pin-titre", pin.but === "creer" ? "Créez le code de la porte (6 chiffres)" : (but === "changer" ? "Code actuel" : "Code pour ouvrir la porte"));
+    txt("pin-msg", ""); majPoints(); $("clavier").style.display = "block";
+  }
+  function alerteMsg(m) { notifierLocal(m); }
+  function notifierLocal(m) { var t = el("div", "toast"); t.appendChild(el("b", "", "Sécurité")); t.appendChild(document.createTextNode(m)); $("toasts").insertBefore(t, $("toasts").firstChild); setTimeout(function () { if (t.parentNode) { t.parentNode.removeChild(t); } }, 6000); }
+  function majPoints() { var s = ""; for (var i = 0; i < 6; i++) { s += i < pin.saisie.length ? "●" : "○"; } txt("pin-points", s); }
+  function toucheCode(t) {
+    if (t === "annuler") { $("clavier").style.display = "none"; return; }
+    if (t === "eff") { pin.saisie = pin.saisie.substring(0, pin.saisie.length - 1); majPoints(); return; }
+    if (pin.saisie.length >= 6) { return; }
+    pin.saisie += t; majPoints();
+    if (pin.saisie.length === 6) { setTimeout(validerCode, 150); }
+  }
+  function validerCode() {
+    var code = pin.saisie; pin.saisie = ""; majPoints();
+    if (pin.but === "creer" || pin.but === "nouveau") {
+      if (!pin.premier) { if (/^(\d)\1{5}$/.test(code) || code === "123456" || code === "654321") { txt("pin-msg", "Code trop simple, choisissez-en un autre"); return; } pin.premier = code; txt("pin-msg", "Retapez le code pour confirmer"); return; }
+      if (pin.premier !== code) { pin.premier = ""; txt("pin-msg", "Les deux codes sont différents, recommencez"); return; }
+      ecrire("secu_code_empreinte", empreinte(code)); $("clavier").style.display = "none";
+      evenement("systeme", "Code de la porte enregistré"); notifierLocal("Code de la porte enregistré ✓");
+      return;
+    }
+    if (empreinte(code) !== codeEnregistre()) {
+      var n = (parseInt(lire("secu_code_echecs") || "0", 10) || 0) + 1; ecrire("secu_code_echecs", String(n));
+      evenement("porte", "Code faux (" + n + "/" + CONFIG.essaisCodeMax + ")", "", "alerte");
+      if (n >= CONFIG.essaisCodeMax) {
+        ecrire("secu_code_blocage", String(new Date().getTime() + CONFIG.blocageCodeMinutes * 60000)); ecrire("secu_code_echecs", "0");
+        $("clavier").style.display = "none"; notifier("Tentatives de code faux", "Ouverture de la porte bloquée " + CONFIG.blocageCodeMinutes + " minutes.", "");
+        return;
+      }
+      txt("pin-msg", "Code faux"); return;
+    }
+    ecrire("secu_code_echecs", "0");
+    if (pin.but === "changer") { pin.but = "nouveau"; pin.premier = ""; txt("pin-titre", "Nouveau code (6 chiffres)"); txt("pin-msg", ""); return; }
+    $("clavier").style.display = "none";
+    if (pin.rappel) { pin.rappel(code); }
+  }
+  (function construireClavier() {
+    var z = $("pin-touches"), t = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "annuler", "0", "eff"];
+    chaque(t, function (k, i) {
+      var b = el("span", "btn", k === "annuler" ? "Annuler" : (k === "eff" ? "⌫" : k));
+      if (k === "annuler") { b.style.fontSize = "14px"; }
+      b.addEventListener("click", function () { toucheCode(k); });
+      z.appendChild(b); if (i % 3 === 2) { z.appendChild(el("br")); }
+    });
+  })();
+  function ouvrirPorte() {
+    demanderCode("ouvrir", function (code) {
+      evenement("porte", "Ouverture demandée avec le bon code", "", "info");
+      src().deverrouiller(code, function (ok, raison) {
+        if (ok) { etat.porte.verrouillee = false; etat.porte.derniere = "Ouverte avec code à " + heure().substring(0, 5); evenement("porte", "Porte déverrouillée", "", "alerte"); if (scenariosActifs.reverrouillage) { programmerReverrouillage(); } }
+        else { evenement("porte", "Échec du déverrouillage" + (raison ? " : " + raison : ""), "", "alerte"); }
+        afficherTout();
+      });
+    });
+  }
+
+  /* =========================== AFFICHAGE =========================== */
+  var tuiles = {};
+  function construireGrille() {
+    var g = $("grille"); g.innerHTML = ""; tuiles = {};
+    chaque(etat.cams, function (cam) {
+      var t = el("div", "tuile"), cadre = el("div", "cadre"), masque = el("div", "masque", "🔒 Mode confidentialité : caméra coupée");
+      var media;
+      if (source === "simulation") { media = document.createElement("canvas"); media.width = 320; media.height = 180; }
+      else { media = el("img"); media.alt = cam.nom; }
+      cadre.appendChild(media); cadre.appendChild(masque);
+      var leg = el("div", "legende"), nom = el("span"), point = el("span", "pastille");
+      nom.appendChild(point); nom.appendChild(document.createTextNode(cam.nom));
+      var tags = el("span"); chaque(cam.protocoles, function (p) { tags.appendChild(el("span", "tag " + p, { xiaomi: "Xiaomi", onvif: "ONVIF", rtsp: "RTSP", ha: "HA" }[p])); });
+      leg.appendChild(nom); leg.appendChild(tags);
+      t.appendChild(cadre); t.appendChild(leg);
+      t.addEventListener("click", function () { ouvrirVue(cam.id); });
+      g.appendChild(t);
+      tuiles[cam.id] = { cadre: cadre, media: media, point: point };
+    });
+    txt("nb-cam", "(" + etat.cams.length + ")");
+  }
+  var dernierImg = 0;
+  function rafraichirImages() {
+    var maintenant = new Date().getTime(), images = maintenant - dernierImg > CONFIG.rafraichissementImageMs;
+    if (images) { dernierImg = maintenant; }
+    chaque(etat.cams, function (cam) {
+      var t = tuiles[cam.id]; if (!t) { return; }
+      var visible = camVisible(cam);
+      t.cadre.className = "cadre" + (visible ? "" : " prive");
+      t.point.className = "pastille" + (!cam.actif || !visible ? " off" : (cam.mouvement ? " alerte" : ""));
+      if (!visible) { return; }
+      if (source === "simulation") { if (etat.camVue === null) { dessinerSim(cam, t.media); } }
+      else if (images && etat.camVue === null) { var u = ha.imageUrl(cam, false); if (u) { t.media.src = u; } }
+    });
+    if (etat.camVue !== null) {
+      var c = camParId(etat.camVue), v = $("vue-media");
+      if (c && v && camVisible(c) && source === "simulation") { dessinerSim(c, v); }
+    }
+  }
+  function afficherTout() {
+    txt("horloge", new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " · " + heure().substring(0, 5));
+    $("source").className = source === "ha" ? "reel" : ""; txt("source", source === "ha" ? "HOME ASSISTANT (local)" : "SIMULATION");
+    $("carte-simu").style.display = source === "simulation" ? "block" : "none";
+    surChaque("[data-mode]", function (b) { b.className = "btn petit" + (b.getAttribute("data-mode") === etat.mode ? " actif" : ""); });
+    $("btn-confid").className = "btn petit" + (etat.confid ? " actif" : "");
+    txt("porte-verrou", etat.porte.verrouillee ? "🔒 Verrouillée" : "🔓 Déverrouillée");
+    $("porte-verrou").className = "etat-gros " + (etat.porte.verrouillee ? "vert" : "rouge");
+    txt("porte-contact", etat.porte.ouverte ? "Porte ouverte" : "Porte fermée");
+    $("porte-contact").className = etat.porte.ouverte ? "rouge" : "gris";
+    txt("porte-detail", "Batterie " + etat.porte.batterie + " %" + (etat.porte.derniere ? " · " + etat.porte.derniere : "") + (minuterieReverrou ? " · reverrouillage dans " + CONFIG.reverrouillageSecondes + " s" : ""));
+    txt("pres-maison", String(etat.maison));
+    var vus = []; chaque(etat.cams, function (c) { if (c.personne && camVisible(c)) { vus.push(c.nom); } });
+    txt("pres-cams", vus.length ? "Personne vue maintenant : " + vus.join(", ") : "Aucune personne vue par les caméras en ce moment.");
+  }
+  function surChaque(sel, f) { chaque(document.querySelectorAll(sel), f); }
+  function afficherScenarios() {
+    var z = $("scenarios"); z.innerHTML = "";
+    chaque(SCENARIOS, function (sc) {
+      var l = el("div", "scenario" + (scenariosActifs[sc.id] ? " on" : "")); l.appendChild(el("span", "inter")); l.appendChild(el("span", "txt", sc.texte));
+      l.addEventListener("click", function () { scenariosActifs[sc.id] = !scenariosActifs[sc.id]; ecrire("secu_scenarios", JSON.stringify(scenariosActifs)); evenement("systeme", "Scénario " + (scenariosActifs[sc.id] ? "activé" : "désactivé") + " : " + sc.texte.split(" →")[0].split(" :")[0]); afficherScenarios(); });
+      z.appendChild(l);
+    });
+  }
+
+  /* Vue plein écran d'une caméra */
+  var minuterieFlux = null;
+  function ouvrirVue(id) {
+    var cam = camParId(id); if (!cam) { return; }
+    etat.camVue = id; txt("vue-nom", cam.nom);
+    var cadre = $("vue-cadre"), ancien = $("vue-media"); if (ancien) { cadre.removeChild(ancien); }
+    var m;
+    if (source === "simulation") { m = document.createElement("canvas"); m.width = 640; m.height = 360; }
+    else { m = el("img"); var u = ha.imageUrl(cam, true); if (u) { m.src = u; } }   // flux MJPEG local (lisible par iOS 9)
+    m.id = "vue-media"; cadre.insertBefore(m, cadre.firstChild);
+    cadre.className = "cadre" + (camVisible(cam) ? "" : " prive");
+    $("pad-ptz").style.opacity = cam.ptz ? "1" : "0.3";
+    txt("vue-info", (cam.ptz ? "Orientation (PTZ) disponible. " : "Cette caméra n'est pas orientable. ") + (cam.audio ? "Audio bidirectionnel disponible sur cette caméra." : "Pas d'audio sur cette caméra."));
+    $("vue").style.display = "block";
+  }
+  function fermerVue() {
+    var m = $("vue-media"); if (m && m.tagName === "IMG") { m.src = ""; }   // coupe le flux vidéo
+    etat.camVue = null; $("vue").style.display = "none";
+  }
+
+  /* Audio : écouter / parler */
+  function audioCamera(sens) {
+    var cam = camParId(etat.camVue); if (!cam) { return; }
+    if (!cam.audio) { notifierLocal("Cette caméra n'a pas de haut-parleur ni de micro."); return; }
+    if (sens === "parler" && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+      notifierLocal("Parler n'est pas possible depuis cet appareil (navigateur trop ancien). Utilisez l'application Xiaomi Home ou Home Assistant sur l'iPhone.");
+      evenement("systeme", "Parler à la caméra " + cam.nom + " : indisponible sur cet appareil");
+      return;
+    }
+    if (source === "simulation") {
+      evenement("systeme", (sens === "parler" ? "Interphone ouvert vers " : "Écoute du micro de ") + cam.nom + " (simulation)");
+      notifierLocal(sens === "parler" ? "🎤 Vous parlez à la caméra " + cam.nom + " (simulation)" : "🔈 Écoute de la caméra " + cam.nom + " (simulation)");
+      return;
+    }
+    notifierLocal("Audio bidirectionnel : à activer avec go2rtc / WebRTC dans Home Assistant (voir le guide).");
+  }
+
+  /* =========================== DÉCOUVERTE =========================== */
+  function ouvrirDecouverte() {
+    var z = $("decouverte-liste"); z.innerHTML = ""; $("decouverte").style.display = "block";
+    if (source === "simulation") {
+      txt("decouverte-info", "Simulation : appareils trouvés sur le réseau (Xiaomi Home, ONVIF, RTSP) et via Home Assistant.");
+      var trouves = [
+        { id: "entree", nom: "Caméra Xiaomi (Entrée)", p: ["xiaomi", "onvif", "rtsp"] }, { id: "salon", nom: "Caméra Xiaomi 360° (Salon)", p: ["xiaomi"] },
+        { id: "jardin", nom: "Caméra extérieure Xiaomi (Jardin)", p: ["xiaomi", "rtsp"] }, { id: "garage", nom: "Caméra ONVIF (Garage)", p: ["onvif", "rtsp"] },
+        { id: "bureau", nom: "Caméra Xiaomi (Bureau) — nouvelle", p: ["xiaomi", "rtsp"] }, { id: "serrure", nom: "Serrure connectée Xiaomi (Porte d'entrée)", p: ["xiaomi", "ha"] }
+      ];
+      chaque(trouves, function (d) { ligneDecouverte(z, d.nom, d.p, d.id === "serrure" ? "Ajoutée" : (camParId(d.id) ? "Ajoutée" : "Ajouter"), function (b) {
+        if (camParId(d.id) || d.id === "serrure") { return; }
+        etat.cams.push({ id: d.id, nom: "Bureau", interieure: true, ptz: false, audio: true, protocoles: d.p, decor: "salon", personne: 0, mouvement: 0, pan: 0, tilt: 0, zoom: 1, actif: true, x: 0.3 });
+        construireGrille(); evenement("systeme", "Caméra ajoutée : " + d.nom); b.textContent = "Ajoutée";
+      }); });
+      return;
+    }
+    txt("decouverte-info", "Appareils connus de Home Assistant. Choisissez les caméras à afficher (les appareils ONVIF et Xiaomi sont découverts par Home Assistant lui-même).");
+    ha.appel("GET", "/api/states", null, function (ok, liste) {
+      if (!ok || !liste) { z.appendChild(el("div", "note", "Impossible de lire Home Assistant.")); return; }
+      var choisies = (lire("secu_cams") || "").split(",");
+      chaque(liste, function (e) {
+        var id = e.entity_id, a = e.attributes || {};
+        var type = id.indexOf("camera.") === 0 ? "cam" : (id.indexOf("lock.") === 0 ? "serrure" : (id.indexOf("binary_sensor.") === 0 && /^(door|motion|occupancy|presence)$/.test(a.device_class || "") ? "capteur" : ""));
+        if (!type) { return; }
+        var tags = ["ha"]; if (a.brand && /xiaomi|mijia/i.test(a.brand)) { tags.push("xiaomi"); }
+        ligneDecouverte(z, (a.friendly_name || id) + " — " + id, tags, type === "cam" ? (choisies.indexOf(id) >= 0 ? "Affichée" : "Afficher") : "Détectée", function (b) {
+          if (type !== "cam") { return; }
+          var l = (lire("secu_cams") || "").split(",").filter(function (x) { return x; });
+          if (l.indexOf(id) < 0) { l.push(id); ecrire("secu_cams", l.join(",")); b.textContent = "Affichée"; ha.construireCams(ha.etats); construireGrille(); }
+        });
+      });
+    });
+  }
+  function ligneDecouverte(z, nom, tags, libelle, action) {
+    var l = el("div", "ligne"), g = el("span"); g.appendChild(el("span", "", nom + " ")); chaque(tags, function (p) { g.appendChild(el("span", "tag " + p, { xiaomi: "Xiaomi Home", onvif: "ONVIF", rtsp: "RTSP", ha: "Home Assistant" }[p])); });
+    var b = el("span", "btn petit", libelle); b.addEventListener("click", function () { action(b); });
+    l.appendChild(g); l.appendChild(b); z.appendChild(l);
+  }
+
+  /* =========================== RÉGLAGES =========================== */
+  function ouvrirReglages() {
+    $("reg-jeton").value = ""; $("reg-serrure").value = reglages.serrure || ""; $("reg-contact").value = reglages.contact || "";
+    $("reg-notify").value = reglages.notify || ""; $("reg-interieures").value = reglages.interieures || "";
+    surChaque("[data-source]", function (b) { b.className = "btn" + (b.getAttribute("data-source") === source ? " actif" : ""); });
+    txt("reg-source-info", surSiteDistant ? "Le mode Home Assistant ne fonctionne que si cette page est servie par votre Home Assistant (réseau de la maison) : les images des caméras ne passent jamais par Internet." : "Page servie localement : le mode Home Assistant est disponible.");
+    txt("reg-msg", ""); $("reglages").style.display = "block";
+  }
+  function entiteValide(v, prefixe) { v = String(v || "").replace(/\s+/g, ""); return v === "" || new RegExp("^" + prefixe + "\\.[a-z0-9_]{1,80}$").test(v) ? v : null; }
+  function enregistrerReglages() {
+    var s = entiteValide($("reg-serrure").value, "lock"), c = entiteValide($("reg-contact").value, "binary_sensor"), n = entiteValide($("reg-notify").value, "notify");
+    var cams = String($("reg-interieures").value || "").replace(/\s+/g, "").split(",").filter(function (x) { return x; });
+    var camsOk = true; chaque(cams, function (x) { if (!/^camera\.[a-z0-9_]{1,80}$/.test(x)) { camsOk = false; } });
+    if (s === null || c === null || n === null || !camsOk) { txt("reg-msg", "Une entité est mal écrite (ex. lock.porte_entree, binary_sensor.porte, notify.mobile_app_iphone, camera.salon)."); return; }
+    reglages = { serrure: s, contact: c, notify: n, interieures: cams.join(",") };
+    ecrire("secu_reglages", JSON.stringify(reglages));
+    var j = String($("reg-jeton").value || "").replace(/\s+/g, "");
+    if (j) { if (!/^[A-Za-z0-9._\-]{20,600}$/.test(j)) { txt("reg-msg", "Jeton non valide."); return; } ecrire("secu_ha_jeton", j); $("reg-jeton").value = ""; }
+    txt("reg-msg", "Réglages enregistrés sur cet appareil ✓");
+    if (source === "ha") { location.reload(); }
+  }
+
+  /* =========================== BRANCHEMENTS =========================== */
+  surClic("[data-mode]", function (b) { changerMode(b.getAttribute("data-mode"), "manuel"); });
+  $("btn-confid").addEventListener("click", function () { changerConfid(!etat.confid, "manuel"); });
+  $("btn-ouvrir").addEventListener("click", ouvrirPorte);
+  $("btn-verrouiller").addEventListener("click", function () { src().verrouiller(function (ok) { if (ok) { etat.porte.verrouillee = true; evenement("porte", "Porte verrouillée"); afficherTout(); } }); });
+  surClic("[data-simu]", function (b) { sim.declencher(b.getAttribute("data-simu")); afficherTout(); });
+  $("btn-auto").addEventListener("click", function () { sim.auto = !sim.auto; txt("btn-auto", "⏱ Événements aléatoires : " + (sim.auto ? "oui" : "non")); });
+  surClic("[data-filtre]", function (b) { etat.filtre = b.getAttribute("data-filtre"); surChaque("[data-filtre]", function (x) { x.className = "btn petit" + (x === b ? " actif" : ""); }); afficherEvenements(); });
+  $("vue-fermer").addEventListener("click", fermerVue);
+  surClic("[data-ptz]", function (b) { var cam = camParId(etat.camVue); if (cam && cam.ptz && camVisible(cam)) { src().ptz(cam, b.getAttribute("data-ptz")); } });
+  surClic("[data-preset]", function (b) { var cam = camParId(etat.camVue); if (cam && cam.ptz && camVisible(cam)) { src().preset(cam, parseInt(b.getAttribute("data-preset"), 10)); evenement("systeme", cam.nom + " : position " + b.getAttribute("data-preset")); } });
+  $("btn-ecouter").addEventListener("click", function () { audioCamera("ecouter"); });
+  $("btn-parler").addEventListener("click", function () { audioCamera("parler"); });
+  $("btn-photo").addEventListener("click", function () { var cam = camParId(etat.camVue); if (cam && camVisible(cam)) { evenement("personne", "Photo prise : " + cam.nom, cam.id, "info", photo(cam)); notifierLocal("Photo enregistrée dans les événements"); } });
+  $("btn-decouverte").addEventListener("click", ouvrirDecouverte);
+  $("btn-reglages").addEventListener("click", ouvrirReglages);
+  surClic("[data-fermer]", function (b) { $(b.getAttribute("data-fermer")).style.display = "none"; });
+  surClic("[data-source]", function (b) {
+    var s = b.getAttribute("data-source");
+    if (s === "ha" && surSiteDistant) { txt("reg-msg", "Impossible ici : ouvrez cette page depuis votre Home Assistant."); return; }
+    ecrire("secu_source", s); location.reload();
+  });
+  $("reg-enregistrer").addEventListener("click", enregistrerReglages);
+  $("reg-test-notif").addEventListener("click", function () { notifier("Test", "Notification de test du centre de sécurité.", ""); });
+  $("reg-code").addEventListener("click", function () { $("reglages").style.display = "none"; if (codeEnregistre()) { demanderCode("changer", null); } else { demanderCode("creer", null); } });
+
+  /* =========================== DÉMARRAGE =========================== */
+  src().demarrer();
+  construireGrille(); afficherScenarios(); afficherEvenements(); afficherTout();
+  appliquerScenarios("presence", {});
+  setInterval(function () { rafraichirImages(); sim.tic && source === "simulation" && sim.tic(); }, 600);
+  setInterval(afficherTout, 1000);
+})();
+</script>
+</body>
+</html>

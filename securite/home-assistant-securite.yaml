@@ -1,0 +1,138 @@
+# =====================================================================
+# Centre de sécurité de la maison — paquet Home Assistant
+# À copier dans /config/packages/securite.yaml
+# (et dans configuration.yaml :  homeassistant:  packages: !include_dir_named packages)
+#
+# REMPLACEZ les noms d'entités en MAJUSCULES par les vôtres (Paramètres > Appareils et services > Entités) :
+#   camera.ENTREE, camera.SALON, lock.PORTE_ENTREE, binary_sensor.PORTE_ENTREE,
+#   binary_sensor.ENTREE_PRESENCE, notify.mobile_app_IPHONE_OMAR
+# Tout s'exécute LOCALEMENT dans Home Assistant (aucune image n'est envoyée ailleurs
+# que vers l'application Home Assistant de votre iPhone).
+# =====================================================================
+
+input_select:
+  mode_maison:
+    name: Mode de la maison
+    options: [presence, absent, nuit]
+    initial: presence
+    icon: mdi:home-lock
+
+input_boolean:
+  mode_confidentialite:
+    name: Mode confidentialité (caméras intérieures coupées)
+    icon: mdi:eye-off
+
+automation:
+  # 1. Mode Absent : personne détectée → notification avec l'image de la caméra
+  - id: secu_absent_personne
+    alias: "Sécurité · Absent : personne détectée"
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.ENTREE_PRESENCE
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: input_select.mode_maison
+        state: absent
+    action:
+      - service: notify.mobile_app_IPHONE_OMAR
+        data:
+          title: "Alerte : personne détectée"
+          message: "Caméra de l'entrée à {{ now().strftime('%H:%M') }}"
+          data:
+            entity_id: camera.ENTREE        # image en direct dans la notification (application Home Assistant iOS)
+            push: { interruption-level: time-sensitive }
+      - delay: "00:02:00"                   # au plus une alerte toutes les 2 minutes
+
+  # 2. Mode Nuit : porte ouverte → notification
+  - id: secu_nuit_porte
+    alias: "Sécurité · Nuit : porte ouverte"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.PORTE_ENTREE
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: input_select.mode_maison
+        state: nuit
+    action:
+      - service: notify.mobile_app_IPHONE_OMAR
+        data:
+          title: "Porte ouverte la nuit"
+          message: "La porte d'entrée vient de s'ouvrir."
+          data: { entity_id: camera.ENTREE, push: { interruption-level: time-sensitive } }
+
+  # 3. Reverrouillage automatique 30 s après fermeture de la porte
+  - id: secu_reverrouillage
+    alias: "Sécurité · Reverrouillage automatique"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.PORTE_ENTREE
+        to: "off"
+        for: "00:00:30"
+    condition:
+      - condition: state
+        entity_id: lock.PORTE_ENTREE
+        state: unlocked
+    action:
+      - service: lock.lock
+        target: { entity_id: lock.PORTE_ENTREE }
+
+  # 4. Plus personne à la maison → mode Absent ; 5. retour → mode Présent
+  - id: secu_depart
+    alias: "Sécurité · Départ de tous"
+    trigger:
+      - platform: state
+        entity_id: zone.home
+        to: "0"
+        for: "00:05:00"
+    action:
+      - service: input_select.select_option
+        target: { entity_id: input_select.mode_maison }
+        data: { option: absent }
+  - id: secu_retour
+    alias: "Sécurité · Retour à la maison"
+    trigger:
+      - platform: numeric_state
+        entity_id: zone.home
+        above: 0
+    condition:
+      - condition: state
+        entity_id: input_select.mode_maison
+        state: absent
+    action:
+      - service: input_select.select_option
+        target: { entity_id: input_select.mode_maison }
+        data: { option: presence }
+
+  # 6. Confidentialité automatique : caméras intérieures coupées quand la famille est là
+  - id: secu_confidentialite_auto
+    alias: "Sécurité · Confidentialité automatique"
+    trigger:
+      - platform: state
+        entity_id: input_select.mode_maison
+    action:
+      - service: "input_boolean.turn_{{ 'on' if trigger.to_state.state == 'presence' else 'off' }}"
+        target: { entity_id: input_boolean.mode_confidentialite }
+  - id: secu_confidentialite_cameras
+    alias: "Sécurité · Appliquer la confidentialité"
+    trigger:
+      - platform: state
+        entity_id: input_boolean.mode_confidentialite
+    action:
+      - service: "camera.turn_{{ 'off' if trigger.to_state.state == 'on' else 'on' }}"
+        target: { entity_id: [camera.SALON] }
+        continue_on_error: true            # certaines caméras ne savent pas s'éteindre à distance
+
+  # 7. Code faux répété sur la serrure (si la serrure remonte cet événement) → notification
+  - id: secu_alerte_serrure
+    alias: "Sécurité · Serrure bloquée ou forcée"
+    trigger:
+      - platform: state
+        entity_id: lock.PORTE_ENTREE
+        to: ["jammed", "unavailable"]
+    action:
+      - service: notify.mobile_app_IPHONE_OMAR
+        data: { title: "Serrure : vérification nécessaire", message: "État : {{ trigger.to_state.state }}" }
