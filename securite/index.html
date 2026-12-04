@@ -460,7 +460,10 @@
     },
     deverrouiller: function (code, rappel) {
       if (!reglages.serrure) { rappel(false, "Entité serrure non réglée"); return; }
-      var d = { entity_id: reglages.serrure }; if (code) { d.code = code; }
+      // Le code n'est transmis à Home Assistant que si la serrure en exige un (attribut code_format) ;
+      // sinon il reste vérifié uniquement sur cet appareil (cas des serrures TTLock via la passerelle G2).
+      var e = ha.etats[reglages.serrure], d = { entity_id: reglages.serrure };
+      if (code && e && e.attributes && e.attributes.code_format) { d.code = code; }
       ha.service("lock", "unlock", d, function (ok, r, s) { rappel(ok, ok ? "" : "refus Home Assistant (code " + s + ")"); });
     },
     verrouiller: function (rappel) {

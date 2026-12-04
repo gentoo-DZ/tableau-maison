@@ -32,7 +32,15 @@ les images des caméras et les commandes de la porte ne passent jamais par Inter
    Réglages → « Home Assistant (local) », coller le jeton (il reste sur cet appareil uniquement), indiquer la serrure,
    le capteur de porte, le service de notification et les caméras intérieures. Découverte → choisir les caméras à afficher.
 
-## 3. Limites honnêtes
+## 3. Porte TTLock
+1. **Passerelle Wi-Fi TTLock G2** branchée près de la porte (si la serrure n'a pas le Wi-Fi intégré), ajoutée dans l'application TTLock.
+2. Dans l'application TTLock, **près de la porte** : la serrure → Paramètres → **Déverrouillage à distance : activé** (sans cela, l'ouverture depuis Home Assistant est refusée).
+3. Créer un compte développeur sur **open.ttlock.com** et y enregistrer une application (validation en quelques jours).
+4. Dans Home Assistant : installer HACS puis l'intégration **« TTLock »** (jbergler/hass-ttlock), redémarrer, l'ajouter dans Appareils et services.
+5. Dans les Réglages du centre de sécurité : indiquer l'entité `lock.…` créée. L'ouverture demande toujours le code à 6 chiffres de la page.
+À savoir : cette intégration passe par le cloud TTLock (pas 100 % local) ; l'historique (code, empreinte, application) remonte dans Home Assistant.
+
+## 4. Limites honnêtes
 - **iPad mini (iOS 9)** : affichage des caméras par images rafraîchies (et flux MJPEG en plein écran), commandes, porte,
   événements : oui. **Parler dans la caméra : non** (le navigateur d'iOS 9 n'a pas accès au micro). Utiliser l'application
   Xiaomi Home ou Home Assistant sur l'iPhone (audio bidirectionnel via go2rtc / WebRTC).
