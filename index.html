@@ -131,6 +131,12 @@
   #son-banniere { position: fixed; left: 18vw; right: 18vw; bottom: 7vh; z-index: 6; display: none; text-align: center; font-size: 1.7vw; font-weight: 600; color: #0b1220; background: #e3b766; border-radius: 12px; padding: 1.2vh 1.2vw; box-shadow: 0 4px 18px rgba(0,0,0,0.5); cursor: pointer; }
   #son-banniere .ar { display: block; direction: rtl; font-weight: 400; margin-top: 0.3vh; }
   #agenda { margin-top: 1.4vh; }
+  /* Appel vidéo FaceTime */
+  #appels { display: -webkit-flex; display: flex; margin-bottom: 1.2vh; }
+  .appel-btn { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.65vw; font-weight: 600; padding: 1.5vh 0.5vw; border-radius: 14px; background: #2e9e5b; color: #fff; margin-right: 0.6vw; box-shadow: 0 3px 12px rgba(0,0,0,0.4); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appel-btn .ar { font-weight: 400; font-size: 1.6vw; margin-left: 0.6vw; }
+  .appel-btn.vide { background: rgba(6,12,26,0.6); border: 1px dashed rgba(255,255,255,0.35); font-weight: 400; font-size: 1.6vw; }
+  #appel-reglage { font-size: 1.8vw; padding: 1.5vh 1vw; border-radius: 14px; background: rgba(6,12,26,0.6); border: 1px solid rgba(255,255,255,0.10); cursor: pointer; }
   .ag { font-size: 1.55vw; line-height: 1.35; }
   .ag + .ag { margin-top: 0.7vh; padding-top: 0.7vh; border-top: 1px solid rgba(255,255,255,0.08); }
   .ag .ar { display: block; direction: rtl; text-align: right; color: #c9d4e3; font-size: 1.5vw; }
@@ -188,6 +194,7 @@
     #ep-ar { font-size: 8vw; } #ep-fr { font-size: 3.8vw; } #ep-heure { font-size: 14vw; } .ep-p { min-width: 20vw; } .ep-p .ar { font-size: 3vw; } .ep-p .h { font-size: 4vw; } #ep-aide { font-size: 2.8vw; } #ep-credit { font-size: 1.6vw; }
     #astuce { left: 8vw; right: 8vw; font-size: 2.4vw; }
     #son-banniere { left: 6vw; right: 6vw; font-size: 2.6vw; }
+    .appel-btn { font-size: 3.2vw; } .appel-btn .ar { font-size: 2.6vw; } .appel-btn.vide { font-size: 2.6vw; } #appel-reglage { font-size: 3vw; } #appels { margin-bottom: 1vh; }
     .ag { font-size: 2.4vw; } .ag .ar { font-size: 2.3vw; } #agenda { margin-top: 1vh; } .ep-p .aj { font-size: 1.8vw; }
     .panneau .boite { left: 5vw; right: 5vw; } .panneau h3 { font-size: 4.5vw; }
     #pn-etat, .pn-msg, .pn-fermer { font-size: 3.2vw; } .pn-btn { font-size: 3.6vw; } #pn-temp { font-size: 12vw; } .pn-btn.rond { width: 14vw; font-size: 6vw; }
@@ -220,6 +227,7 @@
       <div class="petit-btn" id="maj-btn" style="display:none">&#10227; Mise à jour</div>
     </div>
     <div id="adhan-etat"></div>
+    <div id="appels"><div id="appel-reglage">&#9881;</div></div>
     <div id="message" class="carte">
       <div id="message-texte"></div>
       <div id="message-source"></div>
@@ -281,7 +289,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "5.1";
+  var VERSION_PAGE = "5.2";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -1534,6 +1542,64 @@
   });
   $("cs-vider").addEventListener("click", function () { operationCourses("vider", "achetes"); });
 
+  /* ================= APPEL VIDÉO (FaceTime) =================
+     Les enfants touchent « Appeler Papa » : l'iPad ouvre FaceTime vers l'adresse enregistrée.
+     Les contacts sont enregistrés SUR CET iPAD seulement (jamais dans le code public ni sur le relais). */
+  var MAX_CONTACTS = 3;
+  function contactValide(nom, adresse) {
+    nom = String(nom || "").replace(/[\x00-\x1f<>]/g, "").replace(/^\s+|\s+$/g, "").substring(0, 20);
+    adresse = String(adresse || "").replace(/\s+/g, "");
+    var courriel = /^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$/.test(adresse);
+    var tel = /^\+?[0-9]{6,15}$/.test(adresse);
+    if (!nom || !(courriel || tel)) { return null; }
+    return { nom: nom, adresse: adresse };
+  }
+  function lireContacts() {
+    var brut = lireStockage("tableau_contacts"), liste = [];
+    try { var l = JSON.parse(brut || "[]"); for (var i = 0; i < l.length && liste.length < MAX_CONTACTS; i++) { var c = contactValide(l[i].nom, l[i].adresse); if (c) { liste.push(c); } } } catch (e) { liste = []; }
+    return liste;
+  }
+  function afficherAppels() {
+    var zone = $("appels"), reglage = $("appel-reglage");
+    while (zone.firstChild && zone.firstChild !== reglage) { zone.removeChild(zone.firstChild); }
+    var contacts = lireContacts();
+    if (!contacts.length) {
+      var v = document.createElement("div"); v.className = "appel-btn vide";
+      v.textContent = "📹 Touchez ⚙ pour configurer l'appel vidéo";
+      v.addEventListener("click", reglerAppels);
+      zone.insertBefore(v, reglage); return;
+    }
+    for (var i = 0; i < contacts.length; i++) {
+      (function (c) {
+        var b = document.createElement("div"); b.className = "appel-btn";
+        b.appendChild(document.createTextNode("📹 Appeler " + c.nom));
+        b.addEventListener("click", function () { appeler(c); });
+        zone.insertBefore(b, reglage);
+      })(contacts[i]);
+    }
+  }
+  function appeler(c) {
+    var ok = contactValide(c.nom, c.adresse); if (!ok) { return; }
+    texte("adhan-etat", "Ouverture de FaceTime vers " + ok.nom + "…");
+    window.location.href = "facetime://" + ok.adresse;
+  }
+  function reglerAppels() {
+    var actuel = lireContacts().map(function (c) { return c.nom + "=" + c.adresse; }).join("; ");
+    var rep = window.prompt("Contacts FaceTime (jusqu'à 3), sous la forme Nom=adresse séparés par ; \nExemple : Papa=votre.email@icloud.com; Maman=+213...\nConseil : utilisez l'adresse e-mail de l'identifiant Apple. Laissez vide pour tout effacer.", actuel);
+    if (rep === null) { return; }
+    var morceaux = String(rep).split(";"), liste = [], refus = 0;
+    for (var i = 0; i < morceaux.length && liste.length < MAX_CONTACTS; i++) {
+      var m = morceaux[i].replace(/^\s+|\s+$/g, ""); if (!m) { continue; }
+      var pos = m.indexOf("=");
+      var c = pos > 0 ? contactValide(m.substring(0, pos), m.substring(pos + 1)) : null;
+      if (c) { liste.push(c); } else { refus++; }
+    }
+    ecrireStockage("tableau_contacts", JSON.stringify(liste));
+    afficherAppels();
+    texte("adhan-etat", refus ? refus + " contact(s) refusé(s) : vérifiez Nom=adresse" : (liste.length ? "Appel vidéo configuré ✓" : "Contacts effacés"));
+  }
+  $("appel-reglage").addEventListener("click", reglerAppels);
+
   /* ================= ASTUCE PLEIN ÉCRAN ================= */
   if (!window.navigator.standalone && /iPad|iPhone|iPod/.test(window.navigator.userAgent) && !lireStockage("tableau_astuce_masquee")) {
     $("astuce").style.display = "block";
@@ -1581,6 +1647,7 @@
 
   etatBouton();
   afficherNotes();
+  afficherAppels();
   majTout();
   chargerMeteo();
   setInterval(majTout, 1000);
