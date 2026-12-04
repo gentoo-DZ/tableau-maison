@@ -85,8 +85,9 @@
   #lieu-credit { font-size: 0.95vw; color: #b4c0d0; margin-top: 0.3vh; }
 
   /* Colonne droite */
-  #barre { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: flex-end; justify-content: flex-end; margin-bottom: 1.2vh; }
-  .petit-btn { font-size: 1.4vw; padding: 0.9vh 1vw; border-radius: 10px; background: rgba(6,12,26,0.66); border: 1px solid rgba(255,255,255,0.10); color: #f2f5fa; margin-left: 0.7vw; white-space: nowrap; }
+  #barre { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; -webkit-justify-content: flex-end; justify-content: flex-end; margin-bottom: 1.2vh; }
+  /* Boutons du haut : ne se compriment jamais (sinon les textes se chevauchent sur iOS 9) ; passent à la ligne s'il le faut */
+  .petit-btn { -webkit-flex-shrink: 0; flex-shrink: 0; font-size: 1.15vw; padding: 0.8vh 0.6vw; border-radius: 10px; background: rgba(6,12,26,0.72); border: 1px solid rgba(255,255,255,0.12); color: #f2f5fa; margin: 0.3vh 0 0.3vh 0.4vw; white-space: nowrap; }
   #adhan-btn.actif { background: rgba(23,56,38,0.85); color: #9fe0b5; }
   #adhan-btn.alerte { background: #e3b766; color: #0b1220; font-weight: 600; }
   #adhan-etat { font-size: 1.25vw; color: #f0c878; text-align: right; min-height: 1.6vh; margin: -0.6vh 0 0.6vh 0; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
@@ -224,7 +225,7 @@
       <a class="petit-btn" id="securite-btn" href="securite/" style="text-decoration:none">&#128737; Sécurité</a>
       <div class="petit-btn" id="horaires-btn">&#128338; Horaires</div>
       <div class="petit-btn" id="adhan-btn"></div>
-      <div class="petit-btn" id="adhan-test">&#9654; Tester</div>
+      <div class="petit-btn" id="adhan-test">&#9654; Test</div>
       <div class="petit-btn" id="maj-btn" style="display:none">&#10227; Mise à jour</div>
     </div>
     <div id="adhan-etat"></div>
@@ -290,7 +291,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "5.4";
+  var VERSION_PAGE = "5.5";
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -993,9 +994,9 @@
     if (b.className !== classe) { b.className = classe; }
   }
   function etatBouton() {
-    if (!adhanActif) { majBouton("Adhan désactivé", ""); $("son-banniere").style.display = "none"; return; }
-    if (sonPret) { majBouton("Adhan prêt ✓", "actif"); $("son-banniere").style.display = "none"; }
-    else { majBouton("Activer le son", "alerte"); $("son-banniere").style.display = "block"; }
+    if (!adhanActif) { majBouton("\uD83D\uDD07 Adhan", ""); $("son-banniere").style.display = "none"; return; }
+    if (sonPret) { majBouton("\uD83D\uDD0A Adhan \u2713", "actif"); $("son-banniere").style.display = "none"; }
+    else { majBouton("\uD83D\uDD08 Activer", "alerte"); $("son-banniere").style.display = "block"; }
   }
 
   /* --- Lecture par Web Audio (le lecteur multimédia d'iOS 9 refuse les fichiers du site, code 4).
