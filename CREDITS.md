@@ -21,6 +21,23 @@
 | cordoue-jour.jpg | Mosque-Cathedral Puente Romano de Córdoba | Kallerna | CC BY-SA 4.0 |
 
 
+## Photos d'Andalousie ajoutées en version 6.1 (Wikimedia Commons, recadrées 1024×768)
+| Fichier | Fichier source | Auteur | Licence |
+|---|---|---|---|
+| cordoue-jour-2.jpg | Portico - Madinat al-Zahra (3).JPG | José Luiz | CC BY-SA 3.0 |
+| grenade-jour-3.jpg | Alhambra Löwenhof mit Löwenbrunnen 2014.jpg | Tuxyso | CC BY-SA 3.0 |
+| grenade-jour-4.jpg | Patio de la Acequia Generalife 3 Grenade.jpg | Jebulon | CC0 |
+| grenade-jour-5.jpg | Albayzin Granada Spain.jpg | Jebulon | CC0 |
+| grenade-nuit-1.jpg | Night view from Alhambra de Granada, Andalusia Spain - Image Picture Photography (14875364721).jpg | Grand Parc - Bordeaux, France from France | CC BY 2.0 |
+| grenade-nuit-2.jpg | Court of the Lions at Night - 2013.07 - panoramio.jpg | rheins | CC BY 3.0 |
+| grenade-nuit-3.jpg | Alhambra at night - Granada, Spain - panoramio.jpg | Sergey Ashmarin | CC BY-SA 3.0 |
+| ronda-jour.jpg | Ronda Spain Puente-Nuevo-de-Ronda-01.jpg | CEphoto, Uwe Aranas | CC BY-SA 3.0 |
+| seville-jour-1.jpg | Plaza de España (Sevilla) - 01.jpg | Carlos Delgado | CC BY-SA 4.0 |
+| seville-jour-2.jpg | Sevilla - Alcázar de Sevilla 03 2015-12-05.jpg | Rafa Esteve | CC BY-SA 4.0 |
+| seville-nuit-1.jpg | Cathedral Sevilla night.jpg | Steven Lek | CC BY-SA 4.0 |
+| seville-nuit-2.jpg | Plaza Virgen de los Reyes, Seville, Spain - Sep 2009.jpg | Diliff | CC BY-SA 3.0 |
+
+
 ## Adhan de Médine (`adhan-medine.mp3`, `adhan-medine.m4a`, `adhan-alexa.mp3`) — utilisé depuis la version 5.1
 - Enregistrement original : « Islamic call to prayer from the prophet mosque » par **ejaz215**
 - Source : https://freesound.org/people/ejaz215/sounds/33937/ (copie sur Wikimedia Commons : https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg)

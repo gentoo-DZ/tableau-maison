@@ -304,7 +304,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "6.0";
+  var VERSION_PAGE = "6.1";
 
   /* ================= SÉCURITÉ ANTI-PAGE BLANCHE =================
      Une erreur dans une partie du tableau ne doit jamais bloquer le reste : chaque bloc est protégé,
@@ -746,7 +746,19 @@
     "timgad-jour": { titre: "Capitole de Timgad", auteur: "Bernard Gagnon", lic: "CC BY 4.0" },
     "grenade-jour": { titre: "Alcazaba de l'Alhambra", auteur: "Jebulon", lic: "CC0" },
     "grenade-jour-2": { titre: "L'Alhambra au soir", auteur: "Jebulon", lic: "domaine public" },
-    "cordoue-jour": { titre: "Mosquée de Cordoue et pont romain", auteur: "Kallerna", lic: "CC BY-SA 4.0" }
+    "cordoue-jour": { titre: "Mosquée de Cordoue et pont romain", auteur: "Kallerna", lic: "CC BY-SA 4.0" },
+    "cordoue-jour-2": { titre: "Portique de Madinat al-Zahra", auteur: "José Luiz", lic: "CC BY-SA 3.0" },
+    "grenade-jour-3": { titre: "Cour des Lions, Alhambra", auteur: "Tuxyso", lic: "CC BY-SA 3.0" },
+    "grenade-jour-4": { titre: "Patio de la Acequia, Generalife", auteur: "Jebulon", lic: "CC0" },
+    "grenade-jour-5": { titre: "L'Albaicín", auteur: "Jebulon", lic: "CC0" },
+    "grenade-nuit-1": { titre: "L'Albaicín la nuit, vu de l'Alhambra", auteur: "Grand Parc - Bordeaux", lic: "CC BY 2.0" },
+    "grenade-nuit-2": { titre: "Cour des Lions la nuit", auteur: "rheins", lic: "CC BY 3.0" },
+    "grenade-nuit-3": { titre: "L'Alhambra illuminée", auteur: "Sergey Ashmarin", lic: "CC BY-SA 3.0" },
+    "seville-jour-1": { titre: "Plaza de España", auteur: "Carlos Delgado", lic: "CC BY-SA 4.0" },
+    "seville-jour-2": { titre: "Coupole de l'Alcázar", auteur: "Rafa Esteve", lic: "CC BY-SA 4.0" },
+    "seville-nuit-1": { titre: "Cathédrale de Séville la nuit", auteur: "Steven Lek", lic: "CC BY-SA 4.0" },
+    "seville-nuit-2": { titre: "La Giralda au crépuscule", auteur: "Diliff", lic: "CC BY-SA 3.0" },
+    "ronda-jour": { titre: "Puente Nuevo, Ronda", auteur: "CEphoto, Uwe Aranas", lic: "CC BY-SA 3.0" }
   };
   // fuseau : décalage en heures par rapport à UTC ; ete : true si le lieu passe à l'heure d'été (fin mars à fin octobre).
   var LIEUX = [
@@ -764,11 +776,13 @@
     { cle: "djurdjura", nom: "Djurdjura", ar: "جرجرة", lat: 36.45, lng: 4.13, fuseau: 1, jour: ["djurdjura-jour"], nuit: [] },
     { cle: "tassili", nom: "Tassili n'Ajjer", ar: "طاسيلي ناجر", lat: 24.55, lng: 9.48, fuseau: 1, jour: ["tassili-jour"], nuit: [] },
     { cle: "timgad", nom: "Timgad", ar: "تيمقاد", lat: 35.48, lng: 6.47, fuseau: 1, jour: ["timgad-jour"], nuit: [] },
-    { cle: "grenade", nom: "Grenade", ar: "غرناطة", lat: 37.18, lng: -3.59, fuseau: 1, ete: "ue", jour: ["grenade-jour", "grenade-jour-2"], nuit: [] },
-    { cle: "cordoue", nom: "Cordoue", ar: "قرطبة", lat: 37.88, lng: -4.78, fuseau: 1, ete: "ue", jour: ["cordoue-jour"], nuit: [] }
+    { cle: "grenade", nom: "Grenade", ar: "غرناطة", lat: 37.18, lng: -3.59, fuseau: 1, ete: "ue", jour: ["grenade-jour", "grenade-jour-3", "grenade-jour-2", "grenade-jour-4", "grenade-jour-5"], nuit: ["grenade-nuit-1", "grenade-nuit-2", "grenade-nuit-3"] },
+    { cle: "cordoue", nom: "Cordoue", ar: "قرطبة", lat: 37.88, lng: -4.78, fuseau: 1, ete: "ue", jour: ["cordoue-jour", "cordoue-jour-2"], nuit: [] },
+    { cle: "seville", nom: "Séville", ar: "إشبيلية", lat: 37.39, lng: -5.99, fuseau: 1, ete: "ue", jour: ["seville-jour-1", "seville-jour-2"], nuit: ["seville-nuit-1", "seville-nuit-2"] },
+    { cle: "ronda", nom: "Ronda", ar: "رندة", lat: 36.74, lng: -5.17, fuseau: 1, ete: "ue", jour: ["ronda-jour"], nuit: [] }
   ];
   // Ordre de passage : Tlemcen revient souvent.
-  var ORDRE_FONDS = ["tlemcen", "mecque", "oran", "tlemcen", "medine", "constantine", "alger", "tlemcen", "taghit", "istanbul", "djurdjura", "tlemcen", "quds", "timgad", "ghardaia", "tlemcen", "grenade", "tassili", "cordoue", "tlemcen", "sahara"];
+  var ORDRE_FONDS = ["tlemcen", "mecque", "oran", "tlemcen", "medine", "constantine", "alger", "tlemcen", "taghit", "istanbul", "djurdjura", "tlemcen", "quds", "timgad", "ghardaia", "tlemcen", "grenade", "tassili", "cordoue", "tlemcen", "seville", "sahara", "grenade", "tlemcen", "ronda", "seville"];
 
   function lieuParCle(cle) {
     for (var i = 0; i < LIEUX.length; i++) { if (LIEUX[i].cle === cle) { return LIEUX[i]; } }
