@@ -168,13 +168,12 @@
 
   /* ===== Thème 6.0 : cartes « verre », titres soulignés d'or, ombres douces ===== */
   .carte { background: -webkit-linear-gradient(top, rgba(14,22,42,0.74) 0%, rgba(6,12,26,0.6) 100%); background: linear-gradient(to bottom, rgba(14,22,42,0.74) 0%, rgba(6,12,26,0.6) 100%);
-    border: 1px solid rgba(255,255,255,0.13); border-top-color: rgba(255,255,255,0.22); border-radius: 20px; box-shadow: 0 8px 26px rgba(0,0,0,0.38); }
+    border: 1px solid rgba(255,255,255,0.13); border-top-color: rgba(255,255,255,0.22); border-radius: 20px; }
   .titre { color: #f0d9a8; }
   .titre:before { content: ""; display: inline-block; width: 0.35vw; min-width: 3px; height: 0.95em; background: #e3b766; border-radius: 2px; margin-right: 0.6vw; vertical-align: -0.12em; }
-  #heure { text-shadow: 0 6px 30px rgba(0,0,0,0.5); }
   #heure .sec { color: #f0c878; }
   #salut, #date, #hijri, #lieu-nom, #lieu-credit { text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
-  .petit-btn { border-radius: 999px; background: rgba(12,20,38,0.8); border-color: rgba(255,255,255,0.18); box-shadow: 0 2px 8px rgba(0,0,0,0.3); padding-left: 0.9vw; padding-right: 0.9vw; }
+  .petit-btn { border-radius: 999px; background: rgba(12,20,38,0.8); border-color: rgba(255,255,255,0.18); padding-left: 0.9vw; padding-right: 0.9vw; }
   .appel-btn { background: -webkit-linear-gradient(top, #39b56a 0%, #24894b 100%); background: linear-gradient(to bottom, #39b56a 0%, #24894b 100%); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; }
   #message { border-right: 0; border-left: 0; background: -webkit-linear-gradient(left, rgba(14,22,42,0.6) 0%, rgba(60,44,12,0.55) 100%); background: linear-gradient(to right, rgba(14,22,42,0.6) 0%, rgba(60,44,12,0.55) 100%); border-color: rgba(227,183,102,0.45); }
   #erreur-js { position: fixed; right: 6px; bottom: 6px; z-index: 99; max-width: 45vw; font-size: 11px; color: #ffd2d2; background: rgba(120,0,0,0.6); border-radius: 8px; padding: 3px 8px; }
@@ -304,7 +303,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "6.2";
+  var VERSION_PAGE = "6.3";
 
   /* ================= SÉCURITÉ ANTI-PAGE BLANCHE =================
      Une erreur dans une partie du tableau ne doit jamais bloquer le reste : chaque bloc est protégé,
@@ -1086,19 +1085,21 @@
     texte("adhan-etat", "Adhan prêt : il sonnera tout seul à l'heure \u2713");
     setTimeout(function () { if ($("adhan-etat").textContent.indexOf("Adhan prêt") === 0) { texte("adhan-etat", ""); } }, 8000);
   }
+  // Version 6.3 : le toucher débloque seulement le son (instantané). L'adhan n'est téléchargé
+  // et décodé que 3 minutes avant la prière (ou au bouton Test), puis libéré : l'iPad reste fluide.
   function preparerSon() {
     deverrouillerAudio();
-    if (!adhanActif || sonPret || preparationEnCours) { return; }
-    if (!Contexte) { sonPret = true; etatBouton(); return; }
+    if (!adhanActif || sonPret) { return; }
+    adhanPret();
+  }
+  function prechargerAdhan() {
+    if (!Contexte || preparationEnCours || tampons[CONFIG.adhanFichier] || tampons[CONFIG.adhanSecours]) { return; }
     preparationEnCours = true;
-    texte("adhan-etat", "Préparation du son…");
-    chargerTampon(CONFIG.adhanFichier, adhanPret, function () {
-      chargerTampon(CONFIG.adhanSecours, adhanPret, function (raison) {
-        preparationEnCours = false;
-        texte("adhan-etat", "Son impossible : " + raison);
-      });
+    chargerTampon(CONFIG.adhanFichier, function () { preparationEnCours = false; }, function () {
+      chargerTampon(CONFIG.adhanSecours, function () { preparationEnCours = false; }, function () { preparationEnCours = false; });
     });
   }
+  function libererSon() { tampons = {}; }
   document.addEventListener("touchend", preparerSon, false);
   document.addEventListener("click", preparerSon, false);
 
@@ -1142,6 +1143,7 @@
 
   function finLecture() {
     sourceEnCours = null; minuterieFin = null;
+    libererSon();
     texte("adhan-etat", "");
     if (testEnCours) { arreterAdhan(); }
   }
@@ -1295,6 +1297,7 @@
       if (!CONFIG.adhanPrieres[p.cle]) { continue; }
       var minutePriere = Math.round(horairesJour[p.cle] * 60);
       var cle = cacheJour + "-" + p.cle;
+      if (adhanActif && minuteNow >= minutePriere - 3 && minuteNow < minutePriere) { prechargerAdhan(); }
       if (minuteNow === minutePriere && !dejaJoue[cle]) {
         dejaJoue[cle] = true;
         arreterSource();
