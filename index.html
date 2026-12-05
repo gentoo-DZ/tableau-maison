@@ -292,7 +292,7 @@
 <div id="cs-panneau" class="panneau">
   <div class="boite">
     <h3>Liste de courses</h3>
-    <div class="pn-ligne"><span class="pn-btn actif" id="cs-ajouter">+ Ajouter</span><span class="pn-btn" id="cs-vider">Retirer les achetés</span></div>
+    <div class="pn-ligne"><span class="pn-btn actif" id="cs-ajouter">+ Ajouter</span><span class="pn-btn" id="cs-vider">Retirer les achetés</span><span class="pn-btn" id="cs-envoyer">&#128228; iMessage</span></div>
     <div id="cs-liste"></div>
     <div id="cs-msg" class="pn-msg">Touchez un article pour le cocher.</div>
     <div id="cs-fermer" class="pn-fermer">Fermer</div>
@@ -304,7 +304,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "6.4";
+  var VERSION_PAGE = "6.5";
 
   /* ================= SÉCURITÉ ANTI-PAGE BLANCHE =================
      Une erreur dans une partie du tableau ne doit jamais bloquer le reste : chaque bloc est protégé,
@@ -1633,6 +1633,14 @@
     operationCourses("ajout", t);
   });
   $("cs-vider").addEventListener("click", function () { operationCourses("vider", "achetes"); });
+  // Envoie la liste par iMessage au premier contact enregistré (⚙), sinon Messages demande le destinataire.
+  $("cs-envoyer").addEventListener("click", function () {
+    var r = [];
+    for (var i = 0; i < coursesListe.length; i++) { if (!coursesListe[i].f) { r.push("- " + String(coursesListe[i].t).substring(0, 40)); } }
+    var corps = "Courses :\n" + (r.length ? r.join("\n") : "(liste vide)") + "\nListe à jour : https://gentoo-dz.github.io/tableau-maison/courses.html";
+    var contacts = lireContacts(), dest = contacts.length ? contacts[0].adresse : "";
+    window.location.href = "sms:" + dest + "&body=" + encodeURIComponent(corps);
+  });
 
   /* ================= APPEL VIDÉO (FaceTime) =================
      Les enfants touchent « Appeler Papa » : l'iPad ouvre FaceTime vers l'adresse enregistrée.
