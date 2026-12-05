@@ -1,5 +1,26 @@
 # Crédits
 
+## Adhan « Beautiful adhan » (`adhan-beau.m4a`, `adhan-beau.mp3`, `adhan-alexa.mp3`) — utilisé depuis la version 6.0
+- Enregistrement : « Beautiful adhan » par **Adam-synagda**, Wikimedia Commons (File:Beautiful adhan.ogg)
+- Licence : domaine public (CC0). Converti en mono, volume normalisé (−16 LUFS).
+
+## Photos ajoutées en version 6.0 (Wikimedia Commons, recadrées 1024×768)
+| Fichier | Sujet | Auteur | Licence |
+|---|---|---|---|
+| tlemcen-jour-3.jpg | Porte de Mansourah, Tlemcen | Riad Salih | CC BY-SA 4.0 |
+| tlemcen-jour-4.jpg | Cascades d'El Ourit | Riad Salih | CC BY 4.0 |
+| tlemcen-jour-5.jpg | Île Mokrane, wilaya de Tlemcen | RiadS99 | CC BY-SA 4.0 |
+| oran-jour.jpg | Chapelle de Santa Cruz (Oran) 04 | Bernard Gagnon | CC BY 4.0 |
+| constantine-jour.jpg | Pont des Chutes (Constantine) 03 | Bernard Gagnon | CC BY 4.0 |
+| taghit-jour.jpg | Ksar Taghit2 | Chettouh Nabil | CC BY-SA 4.0 |
+| djurdjura-jour.jpg | The Aguelmim Lake, Tikjda | KEBIR | CC BY-SA 3.0 |
+| tassili-jour.jpg | Tassili n'Ajjer-Tamghit 02 | IssamBarhoumi | CC BY-SA 4.0 |
+| timgad-jour.jpg | Capitol (Timgad) 01 | Bernard Gagnon | CC BY 4.0 |
+| grenade-jour.jpg | Alcazaba, Alhambra, Granada | Jebulon | CC0 |
+| grenade-jour-2.jpg | Alhambra in the evening | Jebulon | domaine public |
+| cordoue-jour.jpg | Mosque-Cathedral Puente Romano de Córdoba | Kallerna | CC BY-SA 4.0 |
+
+
 ## Adhan de Médine (`adhan-medine.mp3`, `adhan-medine.m4a`, `adhan-alexa.mp3`) — utilisé depuis la version 5.1
 - Enregistrement original : « Islamic call to prayer from the prophet mosque » par **ejaz215**
 - Source : https://freesound.org/people/ejaz215/sounds/33937/ (copie sur Wikimedia Commons : https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg)

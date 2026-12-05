@@ -166,6 +166,19 @@
   .cs-item.fait { color: #5d6f88; text-decoration: line-through; }
   .cs-item.fait:before { content: "\2713  "; color: #9fe0b5; }
 
+  /* ===== Thème 6.0 : cartes « verre », titres soulignés d'or, ombres douces ===== */
+  .carte { background: -webkit-linear-gradient(top, rgba(14,22,42,0.74) 0%, rgba(6,12,26,0.6) 100%); background: linear-gradient(to bottom, rgba(14,22,42,0.74) 0%, rgba(6,12,26,0.6) 100%);
+    border: 1px solid rgba(255,255,255,0.13); border-top-color: rgba(255,255,255,0.22); border-radius: 20px; box-shadow: 0 8px 26px rgba(0,0,0,0.38); }
+  .titre { color: #f0d9a8; }
+  .titre:before { content: ""; display: inline-block; width: 0.35vw; min-width: 3px; height: 0.95em; background: #e3b766; border-radius: 2px; margin-right: 0.6vw; vertical-align: -0.12em; }
+  #heure { text-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+  #heure .sec { color: #f0c878; }
+  #salut, #date, #hijri, #lieu-nom, #lieu-credit { text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+  .petit-btn { border-radius: 999px; background: rgba(12,20,38,0.8); border-color: rgba(255,255,255,0.18); box-shadow: 0 2px 8px rgba(0,0,0,0.3); padding-left: 0.9vw; padding-right: 0.9vw; }
+  .appel-btn { background: -webkit-linear-gradient(top, #39b56a 0%, #24894b 100%); background: linear-gradient(to bottom, #39b56a 0%, #24894b 100%); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; }
+  #message { border-right: 0; border-left: 0; background: -webkit-linear-gradient(left, rgba(14,22,42,0.6) 0%, rgba(60,44,12,0.55) 100%); background: linear-gradient(to right, rgba(14,22,42,0.6) 0%, rgba(60,44,12,0.55) 100%); border-color: rgba(227,183,102,0.45); }
+  #erreur-js { position: fixed; right: 6px; bottom: 6px; z-index: 99; max-width: 45vw; font-size: 11px; color: #ffd2d2; background: rgba(120,0,0,0.6); border-radius: 8px; padding: 3px 8px; }
+
   @media (orientation: portrait) {
     #page { -webkit-flex-direction: column; flex-direction: column; }
     #page { padding-top: 8vh; }
@@ -291,7 +304,20 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "5.5";
+  var VERSION_PAGE = "6.0";
+
+  /* ================= SÉCURITÉ ANTI-PAGE BLANCHE =================
+     Une erreur dans une partie du tableau ne doit jamais bloquer le reste : chaque bloc est protégé,
+     et la dernière erreur s'affiche en petit en bas à droite (utile pour le dépannage). */
+  function signalerErreur(e) {
+    try {
+      var b = document.getElementById("erreur-js");
+      if (!b) { b = document.createElement("div"); b.id = "erreur-js"; document.body.appendChild(b); }
+      b.textContent = "⚠ " + String((e && e.message) || e).slice(0, 120);
+    } catch (e2) { /* rien */ }
+  }
+  window.onerror = function (msg) { signalerErreur(msg); return false; };
+  function sur(f, a) { try { f(a); } catch (e) { signalerErreur(e); } }
 
   /* ================= RÉGLAGES ================= */
   var CONFIG = {
@@ -308,8 +334,8 @@
     hijriAjustement: 0,   // -1, 0 ou +1 jour selon l'annonce officielle du mois
     meteo: true,
     // Adhan : enregistrement de la Mosquée du Prophète (Médine), fichiers à côté de index.html.
-    adhanFichier: "adhan-medine.m4a",   // format AAC natif d'Apple (lu par iOS 9)
-    adhanSecours: "adhan-medine.mp3",   // utilisé si le .m4a ne passe pas
+    adhanFichier: "adhan-beau.m4a",   // format AAC natif d'Apple (lu par iOS 9)
+    adhanSecours: "adhan-beau.mp3",   // utilisé si le .m4a ne passe pas
     // Veilles de jours d'école (0 = dimanche … 6 = samedi) : rappels cartable et coucher des enfants.
     veillesEcole: [6, 0, 1, 2, 3],
     rappelsEnfants: true,
@@ -708,21 +734,41 @@
     "istanbul-jour": { titre: "Mosquée Sultan Ahmed", auteur: "Kallerna", lic: "CC BY-SA 4.0" },
     "istanbul-nuit": { titre: "Mosquée Sultan Ahmed la nuit", auteur: "Kenyoni", lic: "CC BY-SA 4.0" },
     "quds-jour": { titre: "Dôme du Rocher", auteur: "Diego Delso", lic: "CC BY-SA 3.0" },
-    "quds-nuit": { titre: "Dôme du Rocher la nuit", auteur: "Zxc0505", lic: "CC BY-SA 3.0" }
+    "quds-nuit": { titre: "Dôme du Rocher la nuit", auteur: "Zxc0505", lic: "CC BY-SA 3.0" },
+    "tlemcen-jour-3": { titre: "Porte de Mansourah", auteur: "Riad Salih", lic: "CC BY-SA 4.0" },
+    "tlemcen-jour-4": { titre: "Cascades d'El Ourit", auteur: "Riad Salih", lic: "CC BY 4.0" },
+    "tlemcen-jour-5": { titre: "Île Mokrane, wilaya de Tlemcen", auteur: "RiadS99", lic: "CC BY-SA 4.0" },
+    "oran-jour": { titre: "Chapelle de Santa Cruz", auteur: "Bernard Gagnon", lic: "CC BY 4.0" },
+    "constantine-jour": { titre: "Pont des Chutes", auteur: "Bernard Gagnon", lic: "CC BY 4.0" },
+    "taghit-jour": { titre: "Ksar de Taghit", auteur: "Chettouh Nabil", lic: "CC BY-SA 4.0" },
+    "djurdjura-jour": { titre: "Lac Aguelmim, Tikjda", auteur: "KEBIR", lic: "CC BY-SA 3.0" },
+    "tassili-jour": { titre: "Tassili n'Ajjer, Tamghit", auteur: "IssamBarhoumi", lic: "CC BY-SA 4.0" },
+    "timgad-jour": { titre: "Capitole de Timgad", auteur: "Bernard Gagnon", lic: "CC BY 4.0" },
+    "grenade-jour": { titre: "Alcazaba de l'Alhambra", auteur: "Jebulon", lic: "CC0" },
+    "grenade-jour-2": { titre: "L'Alhambra au soir", auteur: "Jebulon", lic: "domaine public" },
+    "cordoue-jour": { titre: "Mosquée de Cordoue et pont romain", auteur: "Kallerna", lic: "CC BY-SA 4.0" }
   };
   // fuseau : décalage en heures par rapport à UTC ; ete : true si le lieu passe à l'heure d'été (fin mars à fin octobre).
   var LIEUX = [
-    { cle: "tlemcen", nom: "Tlemcen", ar: "تلمسان", lat: 34.88, lng: -1.32, fuseau: 1, jour: ["tlemcen-jour-1", "tlemcen-jour-2"], nuit: ["tlemcen-nuit-1", "tlemcen-nuit-2"] },
+    { cle: "tlemcen", nom: "Tlemcen", ar: "تلمسان", lat: 34.88, lng: -1.32, fuseau: 1, jour: ["tlemcen-jour-1", "tlemcen-jour-3", "tlemcen-jour-2", "tlemcen-jour-4", "tlemcen-jour-5"], nuit: ["tlemcen-nuit-1", "tlemcen-nuit-2"] },
     { cle: "mecque", nom: "La Mecque", ar: "مكة المكرمة", lat: 21.42, lng: 39.83, fuseau: 3, jour: ["mecque-jour"], nuit: ["mecque-nuit"] },
     { cle: "alger", nom: "Alger", ar: "الجزائر العاصمة", lat: 36.75, lng: 3.06, fuseau: 1, jour: ["alger-jour"], nuit: ["alger-nuit"] },
     { cle: "medine", nom: "Médine", ar: "المدينة المنورة", lat: 24.47, lng: 39.61, fuseau: 3, jour: ["medine-jour"], nuit: ["medine-nuit"] },
     { cle: "ghardaia", nom: "Ghardaïa", ar: "غرداية", lat: 32.49, lng: 3.67, fuseau: 1, jour: ["ghardaia-jour"], nuit: [] },
     { cle: "istanbul", nom: "Istanbul", ar: "إسطنبول", lat: 41.01, lng: 28.98, fuseau: 3, jour: ["istanbul-jour"], nuit: ["istanbul-nuit"] },
     { cle: "sahara", nom: "Sahara algérien", ar: "الصحراء الجزائرية", lat: 29.26, lng: 0.23, fuseau: 1, jour: ["sahara-jour"], nuit: [] },
-    { cle: "quds", nom: "Al-Qods", ar: "القدس", lat: 31.78, lng: 35.24, fuseau: 2, ete: true, jour: ["quds-jour"], nuit: ["quds-nuit"] }
+    { cle: "quds", nom: "Al-Qods", ar: "القدس", lat: 31.78, lng: 35.24, fuseau: 2, ete: true, jour: ["quds-jour"], nuit: ["quds-nuit"] },
+    { cle: "oran", nom: "Oran", ar: "وهران", lat: 35.70, lng: -0.65, fuseau: 1, jour: ["oran-jour"], nuit: [] },
+    { cle: "constantine", nom: "Constantine", ar: "قسنطينة", lat: 36.37, lng: 6.61, fuseau: 1, jour: ["constantine-jour"], nuit: [] },
+    { cle: "taghit", nom: "Taghit", ar: "تاغيت", lat: 30.92, lng: -2.03, fuseau: 1, jour: ["taghit-jour"], nuit: [] },
+    { cle: "djurdjura", nom: "Djurdjura", ar: "جرجرة", lat: 36.45, lng: 4.13, fuseau: 1, jour: ["djurdjura-jour"], nuit: [] },
+    { cle: "tassili", nom: "Tassili n'Ajjer", ar: "طاسيلي ناجر", lat: 24.55, lng: 9.48, fuseau: 1, jour: ["tassili-jour"], nuit: [] },
+    { cle: "timgad", nom: "Timgad", ar: "تيمقاد", lat: 35.48, lng: 6.47, fuseau: 1, jour: ["timgad-jour"], nuit: [] },
+    { cle: "grenade", nom: "Grenade", ar: "غرناطة", lat: 37.18, lng: -3.59, fuseau: 1, ete: "ue", jour: ["grenade-jour", "grenade-jour-2"], nuit: [] },
+    { cle: "cordoue", nom: "Cordoue", ar: "قرطبة", lat: 37.88, lng: -4.78, fuseau: 1, ete: "ue", jour: ["cordoue-jour"], nuit: [] }
   ];
   // Ordre de passage : Tlemcen revient souvent.
-  var ORDRE_FONDS = ["tlemcen", "mecque", "alger", "tlemcen", "medine", "ghardaia", "tlemcen", "istanbul", "sahara", "tlemcen", "quds"];
+  var ORDRE_FONDS = ["tlemcen", "mecque", "oran", "tlemcen", "medine", "constantine", "alger", "tlemcen", "taghit", "istanbul", "djurdjura", "tlemcen", "quds", "timgad", "ghardaia", "tlemcen", "grenade", "tassili", "cordoue", "tlemcen", "sahara"];
 
   function lieuParCle(cle) {
     for (var i = 0; i < LIEUX.length; i++) { if (LIEUX[i].cle === cle) { return LIEUX[i]; } }
@@ -737,6 +783,7 @@
     var d = new Date(ms), a = d.getUTCFullYear();
     var debut = Date.UTC(a, 2, dernierDimanche(a, 2) - 2, 0);   // vendredi avant le dernier dimanche de mars
     var fin = Date.UTC(a, 9, dernierDimanche(a, 9), 0);          // dernier dimanche d'octobre
+    if (lieu.ete === "ue") { debut = Date.UTC(a, 2, dernierDimanche(a, 2), 1); fin = Date.UTC(a, 9, dernierDimanche(a, 9), 1); } // Union européenne
     return (ms >= debut && ms < fin) ? lieu.fuseau + 1 : lieu.fuseau;
   }
   function heureLieu(lieu, now) {
@@ -1166,7 +1213,7 @@
     var mecque = lieuParCle("mecque"), photo = photoPour(mecque, estJourA(mecque, new Date()), 0);
     if (photo) {
       $("ep-fond").style.backgroundImage = "url(photos/" + photo.f + ".jpg)";
-      texte("ep-credit", creditPhoto(photo) + " · Adhan de Médine : ejaz215 (Freesound n°33937), CC BY 3.0, raccourci et normalisé");
+      texte("ep-credit", creditPhoto(photo) + " · Adhan : « Beautiful adhan », Adam-synagda, domaine public (CC0), Wikimedia Commons");
     }
     if (mode === "adhan") {
       texte("ep-ar", "حان الآن موعد صلاة " + priere.ar);
@@ -1636,28 +1683,28 @@
   /* ================= BOUCLE PRINCIPALE ================= */
   function majTout() {
     var now = new Date();
-    majHorloge(now);
-    majPrieres(now);
-    majMessage(now);
-    verifierAdhan(now);
-    afficherLieu(now);
-    if (now.getSeconds() === 0 || !$("agenda").getAttribute("data-ok")) { $("agenda").setAttribute("data-ok", "1"); majAgenda(now); }
-    if (now.getSeconds() === 0 && now.getMinutes() === 0 && now.getHours() === 17) { majConseils(null); }
+    sur(majHorloge, now);
+    sur(majPrieres, now);
+    sur(majMessage, now);
+    sur(verifierAdhan, now);
+    sur(afficherLieu, now);
+    if (now.getSeconds() === 0 || !$("agenda").getAttribute("data-ok")) { $("agenda").setAttribute("data-ok", "1"); sur(majAgenda, now); }
+    if (now.getSeconds() === 0 && now.getMinutes() === 0 && now.getHours() === 17) { sur(majConseils, null); }
   }
 
-  etatBouton();
-  afficherNotes();
-  afficherAppels();
-  majTout();
-  chargerMeteo();
+  sur(etatBouton);
+  sur(afficherNotes);
+  sur(afficherAppels);
+  sur(majTout);
+  sur(chargerMeteo);
   setInterval(majTout, 1000);
-  setInterval(chargerMeteo, 30 * 60 * 1000);
-  chargerMaison();
-  setInterval(chargerMaison, CONFIG.relaisMinutes * 60 * 1000);
-  fondSuivant();
-  setInterval(fondSuivant, CONFIG.fondSecondes * 1000);
-  setTimeout(verifierVersion, 20000);
-  setInterval(verifierVersion, 30 * 60 * 1000);
+  setInterval(function () { sur(chargerMeteo); }, 30 * 60 * 1000);
+  sur(chargerMaison);
+  setInterval(function () { sur(chargerMaison); }, CONFIG.relaisMinutes * 60 * 1000);
+  sur(fondSuivant);
+  setInterval(function () { sur(fondSuivant); }, CONFIG.fondSecondes * 1000);
+  setTimeout(function () { sur(verifierVersion); }, 20000);
+  setInterval(function () { sur(verifierVersion); }, 30 * 60 * 1000);
 })();
 </script>
 </body>
