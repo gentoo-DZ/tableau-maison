@@ -304,7 +304,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "6.1";
+  var VERSION_PAGE = "6.2";
 
   /* ================= SÉCURITÉ ANTI-PAGE BLANCHE =================
      Une erreur dans une partie du tableau ne doit jamais bloquer le reste : chaque bloc est protégé,
@@ -334,8 +334,8 @@
     hijriAjustement: 0,   // -1, 0 ou +1 jour selon l'annonce officielle du mois
     meteo: true,
     // Adhan : enregistrement de la Mosquée du Prophète (Médine), fichiers à côté de index.html.
-    adhanFichier: "adhan-beau.m4a",   // format AAC natif d'Apple (lu par iOS 9)
-    adhanSecours: "adhan-beau.mp3",   // utilisé si le .m4a ne passe pas
+    adhanFichier: "adhan-istanbul.m4a",   // format AAC natif d'Apple (lu par iOS 9)
+    adhanSecours: "adhan-istanbul.mp3",   // utilisé si le .m4a ne passe pas
     // Veilles de jours d'école (0 = dimanche … 6 = samedi) : rappels cartable et coucher des enfants.
     veillesEcole: [6, 0, 1, 2, 3],
     rappelsEnfants: true,
@@ -1227,7 +1227,7 @@
     var mecque = lieuParCle("mecque"), photo = photoPour(mecque, estJourA(mecque, new Date()), 0);
     if (photo) {
       $("ep-fond").style.backgroundImage = "url(photos/" + photo.f + ".jpg)";
-      texte("ep-credit", creditPhoto(photo) + " · Adhan : « Beautiful adhan », Adam-synagda, domaine public (CC0), Wikimedia Commons");
+      texte("ep-credit", creditPhoto(photo) + " · Adhan de la Mosquée bleue (Istanbul) : kraskland, Freesound n°178382, CC BY-NC, normalisé");
     }
     if (mode === "adhan") {
       texte("ep-ar", "حان الآن موعد صلاة " + priere.ar);

@@ -1,5 +1,10 @@
 # Crédits
 
+## Adhan de la Mosquée bleue, Istanbul (`adhan-istanbul.m4a`, `adhan-istanbul.mp3`, `adhan-alexa.mp3`) — utilisé depuis la version 6.2
+- Enregistrement : « CallToPrayerIstanbul.mp3 » par **kraskland**, Mosquée Sultan Ahmed (Mosquée bleue), Istanbul, 2013
+- Source : https://freesound.org/people/kraskland/sounds/178382/
+- Licence : Creative Commons Attribution – Pas d'utilisation commerciale (usage familial non commercial). Converti en mono, fondu, volume normalisé (−16 LUFS).
+
 ## Adhan « Beautiful adhan » (`adhan-beau.m4a`, `adhan-beau.mp3`, `adhan-alexa.mp3`) — utilisé depuis la version 6.0
 - Enregistrement : « Beautiful adhan » par **Adam-synagda**, Wikimedia Commons (File:Beautiful adhan.ogg)
 - Licence : domaine public (CC0). Converti en mono, volume normalisé (−16 LUFS).
