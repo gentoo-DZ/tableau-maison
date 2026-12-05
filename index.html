@@ -237,6 +237,7 @@
       <a class="petit-btn" id="securite-btn" href="securite/" style="text-decoration:none">&#128737; Sécurité</a>
       <div class="petit-btn" id="horaires-btn">&#128338; Horaires</div>
       <div class="petit-btn" id="adhan-btn"></div>
+      <div class="petit-btn" id="adhan-choix">&#127925; Médine</div>
       <div class="petit-btn" id="adhan-test">&#9654; Test</div>
       <div class="petit-btn" id="maj-btn" style="display:none">&#10227; Mise à jour</div>
     </div>
@@ -303,7 +304,7 @@
   "use strict";
 
   /* Version de cette page : à augmenter à chaque mise en ligne, avec le fichier version.txt. */
-  var VERSION_PAGE = "6.3";
+  var VERSION_PAGE = "6.4";
 
   /* ================= SÉCURITÉ ANTI-PAGE BLANCHE =================
      Une erreur dans une partie du tableau ne doit jamais bloquer le reste : chaque bloc est protégé,
@@ -1100,6 +1101,31 @@
     });
   }
   function libererSon() { tampons = {}; }
+
+  /* --- Choix de l'adhan (bouton 🎵 : chaque toucher passe au suivant, puis ▶ Test pour écouter) --- */
+  var ADHANS = [
+    { cle: "medine", nom: "Médine", m4a: "adhan-medine.m4a", mp3: "adhan-medine.mp3", credit: "Adhan de Médine : ejaz215 (Freesound n°33937), CC BY 3.0" },
+    { cle: "istanbul", nom: "Istanbul", m4a: "adhan-istanbul.m4a", mp3: "adhan-istanbul.mp3", credit: "Adhan de la Mosquée bleue (Istanbul) : kraskland, Freesound n°178382, CC BY-NC" },
+    { cle: "doux", nom: "Doux", m4a: "adhan-beau.m4a", mp3: "adhan-beau.mp3", credit: "« Beautiful adhan » : Adam-synagda, domaine public (CC0)" }
+  ];
+  function adhanChoisi() {
+    var c = lireStockage("tableau_adhan_choix");
+    for (var i = 0; i < ADHANS.length; i++) { if (ADHANS[i].cle === c) { return ADHANS[i]; } }
+    return ADHANS[0];
+  }
+  function appliquerChoixAdhan() {
+    var a = adhanChoisi();
+    CONFIG.adhanFichier = a.m4a; CONFIG.adhanSecours = a.mp3;
+    texte("adhan-choix", "\uD83C\uDFB5 " + a.nom);
+  }
+  $("adhan-choix").addEventListener("click", function () {
+    var a = adhanChoisi(), i = 0;
+    for (var k = 0; k < ADHANS.length; k++) { if (ADHANS[k] === a) { i = k; } }
+    ecrireStockage("tableau_adhan_choix", ADHANS[(i + 1) % ADHANS.length].cle);
+    arreterSource(); libererSon(); appliquerChoixAdhan();
+    texte("adhan-etat", "Adhan choisi : " + adhanChoisi().nom + " · touchez ▶ Test pour l'écouter");
+  });
+  appliquerChoixAdhan();
   document.addEventListener("touchend", preparerSon, false);
   document.addEventListener("click", preparerSon, false);
 
@@ -1229,7 +1255,7 @@
     var mecque = lieuParCle("mecque"), photo = photoPour(mecque, estJourA(mecque, new Date()), 0);
     if (photo) {
       $("ep-fond").style.backgroundImage = "url(photos/" + photo.f + ".jpg)";
-      texte("ep-credit", creditPhoto(photo) + " · Adhan de la Mosquée bleue (Istanbul) : kraskland, Freesound n°178382, CC BY-NC, normalisé");
+      texte("ep-credit", creditPhoto(photo) + " · " + adhanChoisi().credit);
     }
     if (mode === "adhan") {
       texte("ep-ar", "حان الآن موعد صلاة " + priere.ar);
